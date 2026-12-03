@@ -1,0 +1,37 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../../features/catalog/presentation/catalog_screen.dart';
+import '../../features/editor/presentation/editor_screen.dart';
+import 'routes.dart';
+
+part 'app_router.g.dart';
+
+/// Application router. Kept alive for the whole app lifetime.
+@Riverpod(keepAlive: true)
+GoRouter appRouter(Ref ref) {
+  final router = GoRouter(
+    initialLocation: Routes.catalog,
+    routes: [
+      GoRoute(
+        path: Routes.catalog,
+        name: Routes.catalogName,
+        builder: (context, state) => const CatalogScreen(),
+      ),
+      GoRoute(
+        path: Routes.editorPattern,
+        name: Routes.editorName,
+        builder: (context, state) => EditorScreen(
+          faceId: state.pathParameters[Routes.faceIdParam]!,
+        ),
+      ),
+    ],
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('Página no encontrada')),
+      body: Center(child: Text(state.uri.toString())),
+    ),
+  );
+  ref.onDispose(router.dispose);
+  return router;
+}
