@@ -33,6 +33,9 @@ dependencies:
   # Images
   flutter_svg: ^2.3.0
   cached_network_image: ^3.4.1
+  image_picker: ^1.2.3
+  flutter_image_compress: ^2.5.1
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:
