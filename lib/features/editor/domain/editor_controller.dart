@@ -1,0 +1,97 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import 'drawing_stroke.dart';
+import 'editor_state.dart';
+import 'loomis_guide.dart';
+
+part 'editor_controller.g.dart';
+
+/// Manages the Loomis guide parameters, interaction mode, and stroke history
+/// for a given [faceId].
+@riverpod
+class EditorController extends _$EditorController {
+  @override
+  EditorState build(String faceId) => const EditorState();
+
+  void setMode(EditorToolMode mode) {
+    state = state.copyWith(mode: mode);
+  }
+
+  void toggleGhostMode() {
+    state = state.copyWith(ghostMode: !state.ghostMode);
+  }
+
+  void updateGuide(LoomisGuide Function(LoomisGuide current) updater) {
+    state = state.copyWith(guide: updater(state.guide));
+  }
+
+  void moveGuideBy(double dxNormalized, double dyNormalized) {
+    final g = state.guide;
+    state = state.copyWith(
+      guide: g.copyWith(
+        centerX: (g.centerX + dxNormalized).clamp(0.05, 0.95),
+        centerY: (g.centerY + dyNormalized).clamp(0.05, 0.95),
+      ),
+    );
+  }
+
+  void resetGuide() {
+    state = state.copyWith(guide: const LoomisGuide());
+  }
+
+  void startStroke(StrokePoint point) {
+    state = state.copyWith(
+      activeStroke: DrawingStroke(
+        points: List<StrokePoint>.unmodifiable([point]),
+        colorValue: state.strokeColorValue,
+        baseWidth: state.strokeWidth,
+      ),
+    );
+  }
+
+  void appendStrokePoint(StrokePoint point) {
+    final active = state.activeStroke;
+    if (active == null) {
+      return;
+    }
+    state = state.copyWith(activeStroke: active.append(point));
+  }
+
+  void commitStroke() {
+    final active = state.activeStroke;
+    if (active == null || active.points.isEmpty) {
+      state = state.copyWith(activeStroke: null);
+      return;
+    }
+    state = state.copyWith(
+      strokes: List<DrawingStroke>.unmodifiable([...state.strokes, active]),
+      activeStroke: null,
+    );
+  }
+
+  void undoStroke() {
+    if (state.strokes.isEmpty) {
+      return;
+    }
+    state = state.copyWith(
+      strokes: List<DrawingStroke>.unmodifiable(
+        state.strokes.sublist(0, state.strokes.length - 1),
+      ),
+    );
+  }
+
+  void clearStrokes() {
+    state = state.copyWith(
+      strokes: const <DrawingStroke>[],
+      activeStroke: null,
+    );
+  }
+
+  void setStrokeColor(int colorValue) {
+    state = state.copyWith(strokeColorValue: colorValue);
+  }
+
+  void setStrokeWidth(double width) {
+    state = state.copyWith(strokeWidth: width.clamp(1.0, 24.0));
+  }
+}
