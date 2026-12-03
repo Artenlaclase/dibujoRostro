@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/catalog/presentation/catalog_screen.dart';
 import '../../features/editor/presentation/editor_screen.dart';
+import '../../features/upload/presentation/upload_face_fab.dart';
 import 'routes.dart';
 
 part 'app_router.g.dart';
@@ -17,7 +18,9 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: Routes.catalog,
         name: Routes.catalogName,
-        builder: (context, state) => const CatalogScreen(),
+        builder: (context, state) => const CatalogScreen(
+          floatingActionButton: UploadFaceFab(),
+        ),
       ),
       GoRoute(
         path: Routes.editorPattern,

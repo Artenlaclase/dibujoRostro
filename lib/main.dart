@@ -4,20 +4,27 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/storage/local_photo_store.dart';
 import 'core/storage/storage_providers.dart';
+import 'features/catalog/data/face_repository_impl.dart';
+import 'features/catalog/domain/catalog_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Hive.initFlutter();
   final metadataBox = await Hive.openBox<String>(HiveBoxes.metadata);
+  final photoStore = await createLocalPhotoStore();
   final prefs = await SharedPreferences.getInstance();
+  final faceRepository = FaceRepositoryImpl(metadataBox: metadataBox);
 
   runApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         metadataBoxProvider.overrideWithValue(metadataBox),
+        localPhotoStoreProvider.overrideWithValue(photoStore),
+        faceRepositoryProvider.overrideWithValue(faceRepository),
       ],
       child: const AtelierApp(),
     ),
