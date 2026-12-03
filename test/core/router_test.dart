@@ -94,8 +94,8 @@ void main() {
     await tester.tap(find.byKey(const Key('face-card-demo-1')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('editor-face-id')), findsOneWidget);
-    expect(find.text('Mujer · Frontal'), findsOneWidget);
+    expect(find.byKey(const Key('loomis-guide-paint')), findsOneWidget);
+    expect(find.text('Retrato demo'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
