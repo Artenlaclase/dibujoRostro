@@ -31,6 +31,8 @@ class _UploadFaceFabState extends ConsumerState<UploadFaceFab> {
         return;
       }
 
+      setState(() => _isUploading = false);
+
       final metadata = await showModalBottomSheet<_UploadMetadata>(
         context: context,
         isScrollControlled: true,
@@ -40,6 +42,8 @@ class _UploadFaceFabState extends ConsumerState<UploadFaceFab> {
       if (metadata == null || !mounted) {
         return;
       }
+
+      setState(() => _isUploading = true);
 
       final face = await uploadService.saveCompressedPhoto(
         photo: picked,
