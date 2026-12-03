@@ -70,7 +70,7 @@ class LoomisGeometry {
 
     // Classic Loomis thirds: hairline is at -0.66R above the brow (equator).
     final hairY = -0.66 * r;
-    final browY = 0.0;
+    const browY = 0.0;
     final eyeY = eyeLineFactor * r;
     final noseY = noseLineFactor * r;
     final chinY = chinLineFactor * r;

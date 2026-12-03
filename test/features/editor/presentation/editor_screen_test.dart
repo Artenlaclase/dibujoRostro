@@ -184,8 +184,14 @@ void main() {
       1,
     );
 
-    // Export PNG captures valid PNG bytes
+    // Export PNG captures valid PNG bytes (toImage/toByteData uses real engine async)
     await tester.tap(find.byKey(const Key('editor-export')));
+    await tester.pump();
+    await tester.runAsync(() async {
+      for (var i = 0; i < 40 && exporter.lastBytes == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
     await tester.pumpAndSettle();
 
     expect(exporter.lastBytes, isNotNull);
