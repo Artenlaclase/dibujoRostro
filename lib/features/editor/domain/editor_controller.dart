@@ -93,6 +93,18 @@ class EditorController extends _$EditorController {
     }
   }
 
+  /// Commits a finalized [stroke] directly into the stroke history (used when
+  /// the active stroke is buffered outside Riverpod via `ActiveStrokeNotifier`).
+  void addCommittedStroke(DrawingStroke stroke) {
+    if (stroke.points.isEmpty) {
+      return;
+    }
+    state = state.copyWith(
+      strokes: List<DrawingStroke>.unmodifiable([...state.strokes, stroke]),
+      activeStroke: null,
+    );
+  }
+
   void startStroke(StrokePoint point) {
     state = state.copyWith(
       activeStroke: DrawingStroke(

@@ -8,6 +8,11 @@ import '../domain/drawing_stroke.dart';
 const double kMinPressureWidthFactor = 0.4;
 const double kMaxPressureWidthFactor = 1.6;
 
+/// Minimum Euclidean distance (in logical pixels) between consecutive sampled
+/// points during `onPointerMove`. Sub-threshold micro-jitter events are
+/// coalesced to prevent redundant geometry and repaints (ADR-015).
+const double kMinStrokePointDistancePx = 1.5;
+
 /// Computes the rendered stroke width for a given [baseWidth] and normalized
 /// [pressure] (`0.0..1.0`).
 ///
@@ -149,17 +154,92 @@ class StrokePictureCache {
   }
 }
 
-/// Renders the cached [ui.Picture] of committed strokes plus the [activeStroke]
-/// currently being drawn.
-class DrawingCanvasPainter extends CustomPainter {
-  const DrawingCanvasPainter({
+/// Mutable, low-allocation buffer for the currently active stroke.
+///
+/// Drives [ActiveStrokePainter] directly via `CustomPainter(repaint:)` so
+/// `onPointerMove` never triggers a widget rebuild of `EditorScreen`.
+class ActiveStrokeNotifier extends ChangeNotifier {
+  static const double _minDistSquared =
+      kMinStrokePointDistancePx * kMinStrokePointDistancePx;
+
+  final List<StrokePoint> _points = <StrokePoint>[];
+  int _colorValue = 0xFFFFFFFF;
+  double _baseWidth = 3.0;
+
+  bool get isActive => _points.isNotEmpty;
+
+  DrawingStroke? get currentStroke => _points.isEmpty
+      ? null
+      : DrawingStroke(
+          points: _points,
+          colorValue: _colorValue,
+          baseWidth: _baseWidth,
+        );
+
+  void start({
+    required StrokePoint point,
+    required int colorValue,
+    required double baseWidth,
+  }) {
+    _points
+      ..clear()
+      ..add(point);
+    _colorValue = colorValue;
+    _baseWidth = baseWidth;
+    notifyListeners();
+  }
+
+  /// Appends [point] if it moved at least [kMinStrokePointDistancePx] from the
+  /// previous point; returns `true` when accepted and `false` when coalesced.
+  bool append(StrokePoint point) {
+    if (_points.isEmpty) {
+      return false;
+    }
+    final last = _points.last;
+    final dx = point.x - last.x;
+    final dy = point.y - last.y;
+    if (dx * dx + dy * dy < _minDistSquared) {
+      return false;
+    }
+    _points.add(point);
+    notifyListeners();
+    return true;
+  }
+
+  /// Finalizes and clears the active stroke, returning an immutable snapshot
+  /// ready to be committed to `EditorController`.
+  DrawingStroke? takeCommitted() {
+    if (_points.isEmpty) {
+      return null;
+    }
+    final committed = DrawingStroke(
+      points: List<StrokePoint>.unmodifiable(_points),
+      colorValue: _colorValue,
+      baseWidth: _baseWidth,
+    );
+    _points.clear();
+    notifyListeners();
+    return committed;
+  }
+
+  void clear() {
+    if (_points.isEmpty) {
+      return;
+    }
+    _points.clear();
+    notifyListeners();
+  }
+}
+
+/// Renders only the cached [ui.Picture] of committed strokes inside its own
+/// `RepaintBoundary`, so it never repaints during `onPointerMove`.
+class CommittedStrokesPainter extends CustomPainter {
+  const CommittedStrokesPainter({
     required this.cachedPicture,
-    required this.activeStroke,
     required this.strokeCount,
   });
 
   final ui.Picture? cachedPicture;
-  final DrawingStroke? activeStroke;
   final int strokeCount;
 
   @override
@@ -167,14 +247,32 @@ class DrawingCanvasPainter extends CustomPainter {
     if (cachedPicture != null) {
       canvas.drawPicture(cachedPicture!);
     }
-    if (activeStroke != null) {
-      paintDrawingStroke(canvas, activeStroke!);
+  }
+
+  @override
+  bool shouldRepaint(covariant CommittedStrokesPainter oldDelegate) =>
+      !identical(oldDelegate.cachedPicture, cachedPicture) ||
+      oldDelegate.strokeCount != strokeCount;
+}
+
+/// Renders only the live active stroke driven by [ActiveStrokeNotifier],
+/// repainting directly via `repaint:` without rebuilding any widgets.
+class ActiveStrokePainter extends CustomPainter {
+  ActiveStrokePainter({required ActiveStrokeNotifier notifier})
+    : _notifier = notifier,
+      super(repaint: notifier);
+
+  final ActiveStrokeNotifier _notifier;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final active = _notifier.currentStroke;
+    if (active != null) {
+      paintDrawingStroke(canvas, active);
     }
   }
 
   @override
-  bool shouldRepaint(covariant DrawingCanvasPainter oldDelegate) =>
-      !identical(oldDelegate.cachedPicture, cachedPicture) ||
-      oldDelegate.activeStroke != activeStroke ||
-      oldDelegate.strokeCount != strokeCount;
+  bool shouldRepaint(covariant ActiveStrokePainter oldDelegate) =>
+      !identical(oldDelegate._notifier, _notifier);
 }

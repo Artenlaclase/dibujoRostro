@@ -14,6 +14,7 @@ import '../data/face_landmark_detector.dart';
 import '../data/png_exporter.dart';
 import '../data/pointer_stylus_input_source.dart';
 import '../domain/detected_face_landmarks.dart';
+import '../domain/drawing_stroke.dart';
 import '../domain/editor_controller.dart';
 import '../domain/editor_state.dart';
 import '../domain/loomis_auto_fitter.dart';
@@ -37,6 +38,7 @@ class EditorScreen extends ConsumerStatefulWidget {
 class _EditorScreenState extends ConsumerState<EditorScreen> {
   final GlobalKey _exportBoundaryKey = GlobalKey();
   final StrokePictureCache _pictureCache = StrokePictureCache();
+  final ActiveStrokeNotifier _activeStrokeNotifier = ActiveStrokeNotifier();
   static const LoomisAutoFitter _autoFitter = LoomisAutoFitter();
 
   StreamSubscription<StylusEvent>? _stylusSubscription;
@@ -51,6 +53,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   @override
   void dispose() {
     unawaited(_stylusSubscription?.cancel());
+    _activeStrokeNotifier.dispose();
     _pictureCache.dispose();
     super.dispose();
   }
@@ -169,7 +172,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         }
         _activePointer = event.pointerId;
         if (state.mode == EditorToolMode.draw) {
-          controller.recordStrokePoint(event);
+          _activeStrokeNotifier.start(
+            point: StrokePoint.fromStylusEvent(event),
+            colorValue: state.strokeColorValue,
+            baseWidth: state.strokeWidth,
+          );
           if (kDebugMode) {
             debugPrint('[Stylus] down: $event');
           }
@@ -186,7 +193,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             );
           }
         } else {
-          controller.recordStrokePoint(event);
+          _activeStrokeNotifier.append(StrokePoint.fromStylusEvent(event));
         }
       case StylusEventPhase.up:
       case StylusEventPhase.cancel:
@@ -195,7 +202,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         }
         _activePointer = null;
         if (state.mode == EditorToolMode.draw) {
-          controller.recordStrokePoint(event);
+          final committed = _activeStrokeNotifier.takeCommitted();
+          if (committed != null) {
+            controller.addCommittedStroke(committed);
+          }
         }
     }
   }
@@ -403,10 +413,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        FaceImage(
-                          imageUrl: face.imageUrl,
-                          localPath: face.localPath,
-                          semanticLabel: face.label,
+                        RepaintBoundary(
+                          child: FaceImage(
+                            imageUrl: face.imageUrl,
+                            localPath: face.localPath,
+                            semanticLabel: face.label,
+                          ),
                         ),
                         RepaintBoundary(
                           child: CustomPaint(
@@ -420,12 +432,21 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                             ),
                           ),
                         ),
+                        RepaintBoundary(
+                          child: CustomPaint(
+                            key: const Key('drawing-strokes-paint'),
+                            isComplex: true,
+                            painter: CommittedStrokesPainter(
+                              cachedPicture: cachedPicture,
+                              strokeCount: state.strokes.length,
+                            ),
+                          ),
+                        ),
                         CustomPaint(
-                          key: const Key('drawing-strokes-paint'),
-                          painter: DrawingCanvasPainter(
-                            cachedPicture: cachedPicture,
-                            activeStroke: state.activeStroke,
-                            strokeCount: state.strokes.length,
+                          key: const Key('active-stroke-paint'),
+                          willChange: true,
+                          painter: ActiveStrokePainter(
+                            notifier: _activeStrokeNotifier,
                           ),
                         ),
                       ],
