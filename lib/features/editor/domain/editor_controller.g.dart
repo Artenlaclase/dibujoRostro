@@ -64,7 +64,7 @@ final class EditorControllerProvider
   }
 }
 
-String _$editorControllerHash() => r'bf0762c03f9a813e6de934b9ca835afcd9d18ae1';
+String _$editorControllerHash() => r'73591e59aa09a3a247f9b8b1033ba3fed244d460';
 
 /// Manages the Loomis guide parameters, interaction mode, and stroke history
 /// for a given [faceId].

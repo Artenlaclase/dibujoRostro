@@ -13,6 +13,7 @@ import 'package:atelier_loomis/features/editor/data/face_landmark_detector.dart'
 import 'package:atelier_loomis/features/editor/data/png_exporter.dart';
 import 'package:atelier_loomis/features/editor/domain/detected_face_landmarks.dart';
 import 'package:atelier_loomis/features/editor/domain/editor_controller.dart';
+import 'package:atelier_loomis/features/editor/domain/loomis_guide.dart';
 import 'package:atelier_loomis/features/editor/presentation/editor_screen.dart';
 import 'package:atelier_loomis/features/editor/presentation/loomis_painter.dart';
 import 'package:cross_file/cross_file.dart';
@@ -112,6 +113,7 @@ void main() {
 
   Future<ProviderContainer> pumpEditor(
     WidgetTester tester, {
+    FaceReference face = testFace,
     _CapturingPngExporter? exporter,
     FaceLandmarkDetector? detector,
     FaceImageResolver? resolver,
@@ -123,7 +125,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         localPhotoStoreProvider.overrideWithValue(_EmptyPhotoStore()),
         faceRepositoryProvider.overrideWithValue(
-          _SingleFaceRepository(testFace),
+          _SingleFaceRepository(face),
         ),
         if (exporter != null) pngExporterProvider.overrideWithValue(exporter),
         if (detector != null)
@@ -139,7 +141,7 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.dark,
-          home: const EditorScreen(faceId: 'test-face'),
+          home: EditorScreen(faceId: face.id),
         ),
       ),
     );
@@ -361,4 +363,53 @@ void main() {
       expect(prefs.getDouble('editor_stroke_width'), 6.0);
     },
   );
+
+  testWidgets(
+    'loads profile LoomisGuide preset and disables Auto-Fit for profile faces',
+    (tester) async {
+      const profileFace = FaceReference(
+        id: 'profile-face',
+        category: FaceCategory.woman,
+        angle: FaceAngle.profile,
+        label: 'Perfil femenino',
+      );
+      final detector = _FakeSupportedDetector();
+      final container = await pumpEditor(
+        tester,
+        face: profileFace,
+        detector: detector,
+        resolver: _FakeFaceImageResolver(),
+      );
+
+      final guide = container
+          .read(editorControllerProvider('profile-face'))
+          .guide;
+      expect(guide.viewType, LoomisViewType.profile);
+      expect(find.text('Guía Loomis · Perfil'), findsOneWidget);
+      // Auto-Fit must stay disabled for profile faces even when ML Kit is supported
+      expect(detector.detectCalls, 0);
+      expect(
+        find.byKey(const Key('auto-fit-unsupported-notice')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('loads 3/4 LoomisGuide preset for threeQuarter faces', (
+    tester,
+  ) async {
+    const threeQuarterFace = FaceReference(
+      id: 'three-quarter-face',
+      category: FaceCategory.man,
+      angle: FaceAngle.threeQuarter,
+      label: 'Retrato 3/4',
+    );
+    final container = await pumpEditor(tester, face: threeQuarterFace);
+
+    final guide = container
+        .read(editorControllerProvider('three-quarter-face'))
+        .guide;
+    expect(guide.viewType, LoomisViewType.threeQuarter);
+    expect(find.text('Guía Loomis · 3/4'), findsOneWidget);
+  });
 }

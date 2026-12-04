@@ -106,9 +106,10 @@ void main() {
   });
 
   group('LoomisGuide JSON', () {
-    test('round-trips through JSON', () {
+    test('round-trips through JSON including viewType and profile offsets', () {
       const original = LoomisGuide(
-        centerX: 0.48,
+        viewType: LoomisViewType.profile,
+        centerX: 0.44,
         centerY: 0.39,
         radius: 0.3,
         tiltDeg: -12.5,
@@ -116,8 +117,61 @@ void main() {
         noseLineFactor: 0.7,
         chinLineFactor: 1.4,
         jawWidthFactor: 0.82,
+        noseOffsetX: 1.25,
+        jawOffsetX: 0.9,
+        earCenterX: -0.2,
       );
       expect(LoomisGuide.fromJson(original.toJson()), equals(original));
+    });
+  });
+
+  group('LoomisGeometry view presets (3/4 and profile)', () {
+    test('computes profile ear line, protruding nose tip, and jaw angle', () {
+      final guide = LoomisGuide.forViewType(LoomisViewType.profile);
+      final geom = LoomisGeometry.fromGuide(
+        guide: guide,
+        canvasWidth: 300,
+        canvasHeight: 400,
+      );
+
+      expect(geom.viewType, LoomisViewType.profile);
+      // Ear axis is behind cranial sphere center (earCenterX = -0.18)
+      expect(geom.earLine.start.x, lessThan(geom.center.x));
+      expect(geom.earLine.end.x, closeTo(geom.earLine.start.x, 1e-6));
+
+      // Nose tip protrudes beyond the front edge of the cranial sphere
+      expect(
+        geom.profileNoseTip.x,
+        greaterThan(geom.center.x + geom.radiusPx),
+      );
+      // Nose base and chin lie in front of center, behind nose tip
+      expect(geom.profileNoseBase.x, lessThan(geom.profileNoseTip.x));
+      expect(geom.profileChinPoint.x, greaterThan(geom.center.x));
+
+      // Vertical order: forehead < nose < mouth < chin
+      expect(geom.profileForehead.y, lessThan(geom.profileNoseTip.y));
+      expect(geom.profileNoseTip.y, lessThan(geom.profileMouthPoint.y));
+      expect(geom.profileMouthPoint.y, lessThan(geom.profileChinPoint.y));
+
+      // Jaw angle sits directly below the ear axis
+      expect(geom.profileJawAngle.x, closeTo(geom.earLine.start.x, 1e-6));
+      expect(geom.profileJawAngle.y, greaterThan(geom.profileNoseBase.y));
+      expect(geom.profileJawAngle.y, lessThan(geom.profileChinPoint.y));
+    });
+
+    test('computes 3/4 view with shifted center axis and flattened sphere', () {
+      final guide = LoomisGuide.forViewType(LoomisViewType.threeQuarter);
+      final geom = LoomisGeometry.fromGuide(
+        guide: guide,
+        canvasWidth: 300,
+        canvasHeight: 400,
+      );
+
+      expect(geom.viewType, LoomisViewType.threeQuarter);
+      expect(geom.sphereWidthScale, lessThan(1.0));
+      expect(geom.centerLineOffsetX, greaterThan(0.0));
+      expect(geom.centerLine.start.x, greaterThan(geom.center.x));
+      expect(geom.chinPoint.x, closeTo(geom.centerLine.start.x, 1e-6));
     });
   });
 }

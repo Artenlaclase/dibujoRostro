@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$LoomisGuide {
 
- double get centerX; double get centerY; double get radius; double get tiltDeg; double get eyeLineFactor; double get noseLineFactor; double get chinLineFactor; double get jawWidthFactor;
+ LoomisViewType get viewType; double get centerX; double get centerY; double get radius; double get tiltDeg; double get eyeLineFactor; double get noseLineFactor; double get chinLineFactor; double get jawWidthFactor; double get facingDirection; double get threeQuarterShiftFactor; double get noseOffsetX; double get jawOffsetX; double get earCenterX;
 /// Create a copy of LoomisGuide
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $LoomisGuideCopyWith<LoomisGuide> get copyWith => _$LoomisGuideCopyWithImpl<Loom
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoomisGuide&&(identical(other.centerX, centerX) || other.centerX == centerX)&&(identical(other.centerY, centerY) || other.centerY == centerY)&&(identical(other.radius, radius) || other.radius == radius)&&(identical(other.tiltDeg, tiltDeg) || other.tiltDeg == tiltDeg)&&(identical(other.eyeLineFactor, eyeLineFactor) || other.eyeLineFactor == eyeLineFactor)&&(identical(other.noseLineFactor, noseLineFactor) || other.noseLineFactor == noseLineFactor)&&(identical(other.chinLineFactor, chinLineFactor) || other.chinLineFactor == chinLineFactor)&&(identical(other.jawWidthFactor, jawWidthFactor) || other.jawWidthFactor == jawWidthFactor));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoomisGuide&&(identical(other.viewType, viewType) || other.viewType == viewType)&&(identical(other.centerX, centerX) || other.centerX == centerX)&&(identical(other.centerY, centerY) || other.centerY == centerY)&&(identical(other.radius, radius) || other.radius == radius)&&(identical(other.tiltDeg, tiltDeg) || other.tiltDeg == tiltDeg)&&(identical(other.eyeLineFactor, eyeLineFactor) || other.eyeLineFactor == eyeLineFactor)&&(identical(other.noseLineFactor, noseLineFactor) || other.noseLineFactor == noseLineFactor)&&(identical(other.chinLineFactor, chinLineFactor) || other.chinLineFactor == chinLineFactor)&&(identical(other.jawWidthFactor, jawWidthFactor) || other.jawWidthFactor == jawWidthFactor)&&(identical(other.facingDirection, facingDirection) || other.facingDirection == facingDirection)&&(identical(other.threeQuarterShiftFactor, threeQuarterShiftFactor) || other.threeQuarterShiftFactor == threeQuarterShiftFactor)&&(identical(other.noseOffsetX, noseOffsetX) || other.noseOffsetX == noseOffsetX)&&(identical(other.jawOffsetX, jawOffsetX) || other.jawOffsetX == jawOffsetX)&&(identical(other.earCenterX, earCenterX) || other.earCenterX == earCenterX));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,centerX,centerY,radius,tiltDeg,eyeLineFactor,noseLineFactor,chinLineFactor,jawWidthFactor);
+int get hashCode => Object.hash(runtimeType,viewType,centerX,centerY,radius,tiltDeg,eyeLineFactor,noseLineFactor,chinLineFactor,jawWidthFactor,facingDirection,threeQuarterShiftFactor,noseOffsetX,jawOffsetX,earCenterX);
 
 @override
 String toString() {
-  return 'LoomisGuide(centerX: $centerX, centerY: $centerY, radius: $radius, tiltDeg: $tiltDeg, eyeLineFactor: $eyeLineFactor, noseLineFactor: $noseLineFactor, chinLineFactor: $chinLineFactor, jawWidthFactor: $jawWidthFactor)';
+  return 'LoomisGuide(viewType: $viewType, centerX: $centerX, centerY: $centerY, radius: $radius, tiltDeg: $tiltDeg, eyeLineFactor: $eyeLineFactor, noseLineFactor: $noseLineFactor, chinLineFactor: $chinLineFactor, jawWidthFactor: $jawWidthFactor, facingDirection: $facingDirection, threeQuarterShiftFactor: $threeQuarterShiftFactor, noseOffsetX: $noseOffsetX, jawOffsetX: $jawOffsetX, earCenterX: $earCenterX)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $LoomisGuideCopyWith<$Res>  {
   factory $LoomisGuideCopyWith(LoomisGuide value, $Res Function(LoomisGuide) _then) = _$LoomisGuideCopyWithImpl;
 @useResult
 $Res call({
- double centerX, double centerY, double radius, double tiltDeg, double eyeLineFactor, double noseLineFactor, double chinLineFactor, double jawWidthFactor
+ LoomisViewType viewType, double centerX, double centerY, double radius, double tiltDeg, double eyeLineFactor, double noseLineFactor, double chinLineFactor, double jawWidthFactor, double facingDirection, double threeQuarterShiftFactor, double noseOffsetX, double jawOffsetX, double earCenterX
 });
 
 
@@ -65,9 +65,10 @@ class _$LoomisGuideCopyWithImpl<$Res>
 
 /// Create a copy of LoomisGuide
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? centerX = null,Object? centerY = null,Object? radius = null,Object? tiltDeg = null,Object? eyeLineFactor = null,Object? noseLineFactor = null,Object? chinLineFactor = null,Object? jawWidthFactor = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? viewType = null,Object? centerX = null,Object? centerY = null,Object? radius = null,Object? tiltDeg = null,Object? eyeLineFactor = null,Object? noseLineFactor = null,Object? chinLineFactor = null,Object? jawWidthFactor = null,Object? facingDirection = null,Object? threeQuarterShiftFactor = null,Object? noseOffsetX = null,Object? jawOffsetX = null,Object? earCenterX = null,}) {
   return _then(_self.copyWith(
-centerX: null == centerX ? _self.centerX : centerX // ignore: cast_nullable_to_non_nullable
+viewType: null == viewType ? _self.viewType : viewType // ignore: cast_nullable_to_non_nullable
+as LoomisViewType,centerX: null == centerX ? _self.centerX : centerX // ignore: cast_nullable_to_non_nullable
 as double,centerY: null == centerY ? _self.centerY : centerY // ignore: cast_nullable_to_non_nullable
 as double,radius: null == radius ? _self.radius : radius // ignore: cast_nullable_to_non_nullable
 as double,tiltDeg: null == tiltDeg ? _self.tiltDeg : tiltDeg // ignore: cast_nullable_to_non_nullable
@@ -75,6 +76,11 @@ as double,eyeLineFactor: null == eyeLineFactor ? _self.eyeLineFactor : eyeLineFa
 as double,noseLineFactor: null == noseLineFactor ? _self.noseLineFactor : noseLineFactor // ignore: cast_nullable_to_non_nullable
 as double,chinLineFactor: null == chinLineFactor ? _self.chinLineFactor : chinLineFactor // ignore: cast_nullable_to_non_nullable
 as double,jawWidthFactor: null == jawWidthFactor ? _self.jawWidthFactor : jawWidthFactor // ignore: cast_nullable_to_non_nullable
+as double,facingDirection: null == facingDirection ? _self.facingDirection : facingDirection // ignore: cast_nullable_to_non_nullable
+as double,threeQuarterShiftFactor: null == threeQuarterShiftFactor ? _self.threeQuarterShiftFactor : threeQuarterShiftFactor // ignore: cast_nullable_to_non_nullable
+as double,noseOffsetX: null == noseOffsetX ? _self.noseOffsetX : noseOffsetX // ignore: cast_nullable_to_non_nullable
+as double,jawOffsetX: null == jawOffsetX ? _self.jawOffsetX : jawOffsetX // ignore: cast_nullable_to_non_nullable
+as double,earCenterX: null == earCenterX ? _self.earCenterX : earCenterX // ignore: cast_nullable_to_non_nullable
 as double,
   ));
 }
@@ -160,10 +166,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double centerX,  double centerY,  double radius,  double tiltDeg,  double eyeLineFactor,  double noseLineFactor,  double chinLineFactor,  double jawWidthFactor)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( LoomisViewType viewType,  double centerX,  double centerY,  double radius,  double tiltDeg,  double eyeLineFactor,  double noseLineFactor,  double chinLineFactor,  double jawWidthFactor,  double facingDirection,  double threeQuarterShiftFactor,  double noseOffsetX,  double jawOffsetX,  double earCenterX)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LoomisGuide() when $default != null:
-return $default(_that.centerX,_that.centerY,_that.radius,_that.tiltDeg,_that.eyeLineFactor,_that.noseLineFactor,_that.chinLineFactor,_that.jawWidthFactor);case _:
+return $default(_that.viewType,_that.centerX,_that.centerY,_that.radius,_that.tiltDeg,_that.eyeLineFactor,_that.noseLineFactor,_that.chinLineFactor,_that.jawWidthFactor,_that.facingDirection,_that.threeQuarterShiftFactor,_that.noseOffsetX,_that.jawOffsetX,_that.earCenterX);case _:
   return orElse();
 
 }
@@ -181,10 +187,10 @@ return $default(_that.centerX,_that.centerY,_that.radius,_that.tiltDeg,_that.eye
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double centerX,  double centerY,  double radius,  double tiltDeg,  double eyeLineFactor,  double noseLineFactor,  double chinLineFactor,  double jawWidthFactor)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( LoomisViewType viewType,  double centerX,  double centerY,  double radius,  double tiltDeg,  double eyeLineFactor,  double noseLineFactor,  double chinLineFactor,  double jawWidthFactor,  double facingDirection,  double threeQuarterShiftFactor,  double noseOffsetX,  double jawOffsetX,  double earCenterX)  $default,) {final _that = this;
 switch (_that) {
 case _LoomisGuide():
-return $default(_that.centerX,_that.centerY,_that.radius,_that.tiltDeg,_that.eyeLineFactor,_that.noseLineFactor,_that.chinLineFactor,_that.jawWidthFactor);case _:
+return $default(_that.viewType,_that.centerX,_that.centerY,_that.radius,_that.tiltDeg,_that.eyeLineFactor,_that.noseLineFactor,_that.chinLineFactor,_that.jawWidthFactor,_that.facingDirection,_that.threeQuarterShiftFactor,_that.noseOffsetX,_that.jawOffsetX,_that.earCenterX);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +207,10 @@ return $default(_that.centerX,_that.centerY,_that.radius,_that.tiltDeg,_that.eye
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double centerX,  double centerY,  double radius,  double tiltDeg,  double eyeLineFactor,  double noseLineFactor,  double chinLineFactor,  double jawWidthFactor)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( LoomisViewType viewType,  double centerX,  double centerY,  double radius,  double tiltDeg,  double eyeLineFactor,  double noseLineFactor,  double chinLineFactor,  double jawWidthFactor,  double facingDirection,  double threeQuarterShiftFactor,  double noseOffsetX,  double jawOffsetX,  double earCenterX)?  $default,) {final _that = this;
 switch (_that) {
 case _LoomisGuide() when $default != null:
-return $default(_that.centerX,_that.centerY,_that.radius,_that.tiltDeg,_that.eyeLineFactor,_that.noseLineFactor,_that.chinLineFactor,_that.jawWidthFactor);case _:
+return $default(_that.viewType,_that.centerX,_that.centerY,_that.radius,_that.tiltDeg,_that.eyeLineFactor,_that.noseLineFactor,_that.chinLineFactor,_that.jawWidthFactor,_that.facingDirection,_that.threeQuarterShiftFactor,_that.noseOffsetX,_that.jawOffsetX,_that.earCenterX);case _:
   return null;
 
 }
@@ -216,9 +222,10 @@ return $default(_that.centerX,_that.centerY,_that.radius,_that.tiltDeg,_that.eye
 @JsonSerializable()
 
 class _LoomisGuide implements LoomisGuide {
-  const _LoomisGuide({this.centerX = 0.5, this.centerY = 0.42, this.radius = 0.24, this.tiltDeg = 0.0, this.eyeLineFactor = 0.22, this.noseLineFactor = 0.66, this.chinLineFactor = 1.32, this.jawWidthFactor = 0.78});
+  const _LoomisGuide({this.viewType = LoomisViewType.frontal, this.centerX = 0.5, this.centerY = 0.42, this.radius = 0.24, this.tiltDeg = 0.0, this.eyeLineFactor = 0.22, this.noseLineFactor = 0.66, this.chinLineFactor = 1.32, this.jawWidthFactor = 0.78, this.facingDirection = 1.0, this.threeQuarterShiftFactor = 0.38, this.noseOffsetX = 1.22, this.jawOffsetX = 0.88, this.earCenterX = -0.18});
   factory _LoomisGuide.fromJson(Map<String, dynamic> json) => _$LoomisGuideFromJson(json);
 
+@override@JsonKey() final  LoomisViewType viewType;
 @override@JsonKey() final  double centerX;
 @override@JsonKey() final  double centerY;
 @override@JsonKey() final  double radius;
@@ -227,6 +234,11 @@ class _LoomisGuide implements LoomisGuide {
 @override@JsonKey() final  double noseLineFactor;
 @override@JsonKey() final  double chinLineFactor;
 @override@JsonKey() final  double jawWidthFactor;
+@override@JsonKey() final  double facingDirection;
+@override@JsonKey() final  double threeQuarterShiftFactor;
+@override@JsonKey() final  double noseOffsetX;
+@override@JsonKey() final  double jawOffsetX;
+@override@JsonKey() final  double earCenterX;
 
 /// Create a copy of LoomisGuide
 /// with the given fields replaced by the non-null parameter values.
@@ -241,16 +253,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoomisGuide&&(identical(other.centerX, centerX) || other.centerX == centerX)&&(identical(other.centerY, centerY) || other.centerY == centerY)&&(identical(other.radius, radius) || other.radius == radius)&&(identical(other.tiltDeg, tiltDeg) || other.tiltDeg == tiltDeg)&&(identical(other.eyeLineFactor, eyeLineFactor) || other.eyeLineFactor == eyeLineFactor)&&(identical(other.noseLineFactor, noseLineFactor) || other.noseLineFactor == noseLineFactor)&&(identical(other.chinLineFactor, chinLineFactor) || other.chinLineFactor == chinLineFactor)&&(identical(other.jawWidthFactor, jawWidthFactor) || other.jawWidthFactor == jawWidthFactor));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoomisGuide&&(identical(other.viewType, viewType) || other.viewType == viewType)&&(identical(other.centerX, centerX) || other.centerX == centerX)&&(identical(other.centerY, centerY) || other.centerY == centerY)&&(identical(other.radius, radius) || other.radius == radius)&&(identical(other.tiltDeg, tiltDeg) || other.tiltDeg == tiltDeg)&&(identical(other.eyeLineFactor, eyeLineFactor) || other.eyeLineFactor == eyeLineFactor)&&(identical(other.noseLineFactor, noseLineFactor) || other.noseLineFactor == noseLineFactor)&&(identical(other.chinLineFactor, chinLineFactor) || other.chinLineFactor == chinLineFactor)&&(identical(other.jawWidthFactor, jawWidthFactor) || other.jawWidthFactor == jawWidthFactor)&&(identical(other.facingDirection, facingDirection) || other.facingDirection == facingDirection)&&(identical(other.threeQuarterShiftFactor, threeQuarterShiftFactor) || other.threeQuarterShiftFactor == threeQuarterShiftFactor)&&(identical(other.noseOffsetX, noseOffsetX) || other.noseOffsetX == noseOffsetX)&&(identical(other.jawOffsetX, jawOffsetX) || other.jawOffsetX == jawOffsetX)&&(identical(other.earCenterX, earCenterX) || other.earCenterX == earCenterX));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,centerX,centerY,radius,tiltDeg,eyeLineFactor,noseLineFactor,chinLineFactor,jawWidthFactor);
+int get hashCode => Object.hash(runtimeType,viewType,centerX,centerY,radius,tiltDeg,eyeLineFactor,noseLineFactor,chinLineFactor,jawWidthFactor,facingDirection,threeQuarterShiftFactor,noseOffsetX,jawOffsetX,earCenterX);
 
 @override
 String toString() {
-  return 'LoomisGuide(centerX: $centerX, centerY: $centerY, radius: $radius, tiltDeg: $tiltDeg, eyeLineFactor: $eyeLineFactor, noseLineFactor: $noseLineFactor, chinLineFactor: $chinLineFactor, jawWidthFactor: $jawWidthFactor)';
+  return 'LoomisGuide(viewType: $viewType, centerX: $centerX, centerY: $centerY, radius: $radius, tiltDeg: $tiltDeg, eyeLineFactor: $eyeLineFactor, noseLineFactor: $noseLineFactor, chinLineFactor: $chinLineFactor, jawWidthFactor: $jawWidthFactor, facingDirection: $facingDirection, threeQuarterShiftFactor: $threeQuarterShiftFactor, noseOffsetX: $noseOffsetX, jawOffsetX: $jawOffsetX, earCenterX: $earCenterX)';
 }
 
 
@@ -261,7 +273,7 @@ abstract mixin class _$LoomisGuideCopyWith<$Res> implements $LoomisGuideCopyWith
   factory _$LoomisGuideCopyWith(_LoomisGuide value, $Res Function(_LoomisGuide) _then) = __$LoomisGuideCopyWithImpl;
 @override @useResult
 $Res call({
- double centerX, double centerY, double radius, double tiltDeg, double eyeLineFactor, double noseLineFactor, double chinLineFactor, double jawWidthFactor
+ LoomisViewType viewType, double centerX, double centerY, double radius, double tiltDeg, double eyeLineFactor, double noseLineFactor, double chinLineFactor, double jawWidthFactor, double facingDirection, double threeQuarterShiftFactor, double noseOffsetX, double jawOffsetX, double earCenterX
 });
 
 
@@ -278,9 +290,10 @@ class __$LoomisGuideCopyWithImpl<$Res>
 
 /// Create a copy of LoomisGuide
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? centerX = null,Object? centerY = null,Object? radius = null,Object? tiltDeg = null,Object? eyeLineFactor = null,Object? noseLineFactor = null,Object? chinLineFactor = null,Object? jawWidthFactor = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? viewType = null,Object? centerX = null,Object? centerY = null,Object? radius = null,Object? tiltDeg = null,Object? eyeLineFactor = null,Object? noseLineFactor = null,Object? chinLineFactor = null,Object? jawWidthFactor = null,Object? facingDirection = null,Object? threeQuarterShiftFactor = null,Object? noseOffsetX = null,Object? jawOffsetX = null,Object? earCenterX = null,}) {
   return _then(_LoomisGuide(
-centerX: null == centerX ? _self.centerX : centerX // ignore: cast_nullable_to_non_nullable
+viewType: null == viewType ? _self.viewType : viewType // ignore: cast_nullable_to_non_nullable
+as LoomisViewType,centerX: null == centerX ? _self.centerX : centerX // ignore: cast_nullable_to_non_nullable
 as double,centerY: null == centerY ? _self.centerY : centerY // ignore: cast_nullable_to_non_nullable
 as double,radius: null == radius ? _self.radius : radius // ignore: cast_nullable_to_non_nullable
 as double,tiltDeg: null == tiltDeg ? _self.tiltDeg : tiltDeg // ignore: cast_nullable_to_non_nullable
@@ -288,6 +301,11 @@ as double,eyeLineFactor: null == eyeLineFactor ? _self.eyeLineFactor : eyeLineFa
 as double,noseLineFactor: null == noseLineFactor ? _self.noseLineFactor : noseLineFactor // ignore: cast_nullable_to_non_nullable
 as double,chinLineFactor: null == chinLineFactor ? _self.chinLineFactor : chinLineFactor // ignore: cast_nullable_to_non_nullable
 as double,jawWidthFactor: null == jawWidthFactor ? _self.jawWidthFactor : jawWidthFactor // ignore: cast_nullable_to_non_nullable
+as double,facingDirection: null == facingDirection ? _self.facingDirection : facingDirection // ignore: cast_nullable_to_non_nullable
+as double,threeQuarterShiftFactor: null == threeQuarterShiftFactor ? _self.threeQuarterShiftFactor : threeQuarterShiftFactor // ignore: cast_nullable_to_non_nullable
+as double,noseOffsetX: null == noseOffsetX ? _self.noseOffsetX : noseOffsetX // ignore: cast_nullable_to_non_nullable
+as double,jawOffsetX: null == jawOffsetX ? _self.jawOffsetX : jawOffsetX // ignore: cast_nullable_to_non_nullable
+as double,earCenterX: null == earCenterX ? _self.earCenterX : earCenterX // ignore: cast_nullable_to_non_nullable
 as double,
   ));
 }
