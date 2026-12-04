@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Size;
 
-import 'package:meta/meta.dart';
-
 import 'detected_face_landmarks.dart';
 import 'loomis_guide.dart';
 
@@ -15,7 +13,6 @@ class LoomisAutoFitter {
   /// Maps a [point] from original [imageSize] pixel coordinates into
   /// [canvasSize] pixel coordinates replicating `BoxFit.cover` scaling and
   /// center-cropping.
-  @visibleForTesting
   static Offset mapPointToCanvas({
     required Offset point,
     required Size imageSize,
