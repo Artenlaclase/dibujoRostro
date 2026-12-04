@@ -65,7 +65,7 @@ class _FakePhotoStore implements LocalPhotoStore {
 
 void main() {
   testWidgets('navigates from catalog card to editor and back', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'editor_onboarding_seen': true});
     final prefs = await SharedPreferences.getInstance();
     final repo = _FakeFaceRepository([
       const FaceReference(

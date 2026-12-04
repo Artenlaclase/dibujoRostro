@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/router/routes.dart';
 import '../../../core/widgets/face_image.dart';
 import '../domain/gallery_providers.dart';
 import '../domain/practice.dart';
@@ -83,6 +85,20 @@ class _EmptyGalleryView extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              key: const Key('gallery-go-to-catalog'),
+              onPressed: () {
+                final router = GoRouter.maybeOf(context);
+                if (router != null) {
+                  router.go(Routes.catalog);
+                } else {
+                  Navigator.of(context).maybePop();
+                }
+              },
+              icon: const Icon(Icons.draw_outlined),
+              label: const Text('Ir al catálogo a dibujar'),
             ),
           ],
         ),

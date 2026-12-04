@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/storage/storage_providers.dart';
 import '../../../core/widgets/face_image.dart';
 import '../../catalog/domain/catalog_providers.dart';
 import '../../catalog/domain/face_reference.dart';
@@ -26,6 +27,7 @@ import '../domain/stylus_input_source.dart';
 import 'canvas_transform_math.dart';
 import 'drawing_canvas_painter.dart';
 import 'drawing_tools_panel.dart';
+import 'editor_onboarding_dialog.dart';
 import 'loomis_painter.dart';
 import 'loomis_sliders_panel.dart';
 
@@ -57,8 +59,44 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   bool _isExporting = false;
   bool _isAutoFitting = false;
   bool _initialAutoFitTriggered = false;
+  bool _onboardingChecked = false;
   bool _showControls = true;
   int? _activePointer;
+
+  void _checkFirstTimeOnboarding() {
+    if (_onboardingChecked) {
+      return;
+    }
+    _onboardingChecked = true;
+    try {
+      final prefs = ref.read(sharedPreferencesProvider);
+      if (prefs.getBool(kEditorOnboardingSeenPrefKey) ?? false) {
+        return;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_showOnboardingDialog(markSeen: true));
+        }
+      });
+    } on Object {
+      // Ignore if SharedPreferences is unavailable in isolated unit tests.
+    }
+  }
+
+  Future<void> _showOnboardingDialog({bool markSeen = false}) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => const EditorOnboardingDialog(),
+    );
+    if (markSeen) {
+      try {
+        final prefs = ref.read(sharedPreferencesProvider);
+        await prefs.setBool(kEditorOnboardingSeenPrefKey, true);
+      } on Object {
+        // Ignore storage errors on dismiss.
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -371,6 +409,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
 
     if (face != null) {
       _scheduleInitialAutoFit(face, editorState.guide.viewType);
+      _checkFirstTimeOnboarding();
     }
 
     final cachedPicture = _pictureCache.sync(editorState.strokes);
@@ -421,6 +460,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.download_outlined),
+          ),
+          IconButton(
+            key: const Key('editor-help'),
+            tooltip: 'Ayuda',
+            onPressed: _showOnboardingDialog,
+            icon: const Icon(Icons.help_outline),
           ),
         ],
       ),

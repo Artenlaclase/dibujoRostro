@@ -76,6 +76,8 @@ void main() {
 
     expect(find.byKey(const Key('gallery-empty-state')), findsOneWidget);
     expect(find.text('Aún no tenés prácticas guardadas'), findsOneWidget);
+    expect(find.byKey(const Key('gallery-go-to-catalog')), findsOneWidget);
+    expect(find.text('Ir al catálogo a dibujar'), findsOneWidget);
   });
 
   testWidgets(

@@ -78,7 +78,7 @@ void main() {
   testWidgets(
     'full flow: catalog -> filters -> editor -> draw -> undo -> draw -> export PNG',
     (tester) async {
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({'editor_onboarding_seen': true});
       final prefs = await SharedPreferences.getInstance();
       final exporter = _FlowPngExporter();
       final repo = _FlowFaceRepository(const [

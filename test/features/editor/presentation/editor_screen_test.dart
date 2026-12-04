@@ -114,11 +114,14 @@ void main() {
   Future<ProviderContainer> pumpEditor(
     WidgetTester tester, {
     FaceReference face = testFace,
+    bool onboardingSeen = true,
     _CapturingPngExporter? exporter,
     FaceLandmarkDetector? detector,
     FaceImageResolver? resolver,
   }) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      if (onboardingSeen) 'editor_onboarding_seen': true,
+    });
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
       overrides: [
@@ -473,6 +476,33 @@ void main() {
         find.byKey(const Key('editor-canvas-transform')),
       );
       expect(resetTransform.transform.getMaxScaleOnAxis(), closeTo(1.0, 1e-6));
+    },
+  );
+
+  testWidgets(
+    'shows onboarding dialog on first visit, persists dismissal, and reopens via Help button',
+    (tester) async {
+      final container = await pumpEditor(tester, onboardingSeen: false);
+
+      // Shown automatically on first entry
+      expect(find.byKey(const Key('editor-onboarding-dialog')), findsOneWidget);
+      expect(
+        find.text('Mové la guía o usá Auto-Ajustar para alinearla al rostro.'),
+        findsOneWidget,
+      );
+
+      // Dismiss and verify persisted flag
+      await tester.tap(find.byKey(const Key('onboarding-dismiss-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('editor-onboarding-dialog')), findsNothing);
+      final prefs = container.read(sharedPreferencesProvider);
+      expect(prefs.getBool('editor_onboarding_seen'), isTrue);
+
+      // Reopen via '?' Help button in AppBar
+      await tester.tap(find.byKey(const Key('editor-help')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('editor-onboarding-dialog')), findsOneWidget);
     },
   );
 }
