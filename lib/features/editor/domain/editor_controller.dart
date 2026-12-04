@@ -4,6 +4,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/storage/storage_providers.dart';
+import '../../catalog/domain/catalog_providers.dart';
+import '../../catalog/domain/face_angle.dart';
 import 'drawing_stroke.dart';
 import 'editor_state.dart';
 import 'loomis_guide.dart';
@@ -23,10 +25,25 @@ class EditorController extends _$EditorController {
     final prefs = _tryReadPrefs();
     final savedColor = prefs?.getInt(_kStrokeColorPrefKey);
     final savedWidth = prefs?.getDouble(_kStrokeWidthPrefKey);
+    final viewType = _resolveInitialViewType(faceId);
     return EditorState(
+      guide: LoomisGuide.forViewType(viewType),
       strokeColorValue: savedColor ?? 0xFFFFFFFF,
       strokeWidth: (savedWidth ?? 3.0).clamp(1.0, 24.0),
     );
+  }
+
+  LoomisViewType _resolveInitialViewType(String faceId) {
+    try {
+      final face = ref.read(faceByIdProvider(faceId));
+      return switch (face?.angle) {
+        FaceAngle.threeQuarter => LoomisViewType.threeQuarter,
+        FaceAngle.profile => LoomisViewType.profile,
+        FaceAngle.frontal || null => LoomisViewType.frontal,
+      };
+    } on Object {
+      return LoomisViewType.frontal;
+    }
   }
 
   SharedPreferences? _tryReadPrefs() {
@@ -54,7 +71,9 @@ class EditorController extends _$EditorController {
   }
 
   void applyAutoFit(LoomisGuide newGuide) {
-    state = state.copyWith(guide: newGuide);
+    state = state.copyWith(
+      guide: newGuide.copyWith(viewType: state.guide.viewType),
+    );
   }
 
   void updateGuide(LoomisGuide Function(LoomisGuide current) updater) {
@@ -73,7 +92,7 @@ class EditorController extends _$EditorController {
 
   void resetGuide() {
     state = state.copyWith(
-      guide: const LoomisGuide(),
+      guide: LoomisGuide.forViewType(state.guide.viewType),
       guideOpacity: 1.0,
       guideStrokeWidth: 1.5,
     );

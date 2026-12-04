@@ -18,6 +18,7 @@ import '../domain/drawing_stroke.dart';
 import '../domain/editor_controller.dart';
 import '../domain/editor_state.dart';
 import '../domain/loomis_auto_fitter.dart';
+import '../domain/loomis_guide.dart';
 import '../domain/stylus_input_source.dart';
 import 'drawing_canvas_painter.dart';
 import 'drawing_tools_panel.dart';
@@ -67,12 +68,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     _stylusSubscription = source.events.listen(_handleStylusEvent);
   }
 
-  void _scheduleInitialAutoFit(FaceReference face) {
+  void _scheduleInitialAutoFit(FaceReference face, LoomisViewType viewType) {
     if (_initialAutoFitTriggered) {
       return;
     }
     final detector = ref.read(faceLandmarkDetectorProvider);
-    if (!detector.isSupported) {
+    if (!detector.isSupported || viewType == LoomisViewType.profile) {
       _initialAutoFitTriggered = true;
       return;
     }
@@ -88,17 +89,21 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     if (_isAutoFitting) {
       return;
     }
+    final currentViewType = ref
+        .read(editorControllerProvider(widget.faceId))
+        .guide
+        .viewType;
     final detector = ref.read(faceLandmarkDetectorProvider);
-    if (!detector.isSupported) {
+    if (!detector.isSupported || currentViewType == LoomisViewType.profile) {
       if (!silent && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Detección automática no disponible en esta plataforma. '
-              'Ajustá la guía manualmente.',
-            ),
-          ),
-        );
+        final message = !detector.isSupported
+            ? 'Detección automática no disponible en esta plataforma. '
+                  'Ajustá la guía manualmente.'
+            : 'Auto-ajuste no disponible para vista de perfil. '
+                  'Ajustá la guía manualmente.';
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
       }
       return;
     }
@@ -272,7 +277,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     _ensureSubscribed(stylusSource);
 
     if (face != null) {
-      _scheduleInitialAutoFit(face);
+      _scheduleInitialAutoFit(face, editorState.guide.viewType);
     }
 
     final cachedPicture = _pictureCache.sync(editorState.strokes);
@@ -524,16 +529,27 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             )
           else
             LoomisSlidersPanel(
+              viewType: state.guide.viewType,
               guideOpacity: state.guideOpacity,
               guideStrokeWidth: state.guideStrokeWidth,
-              isAutoFitSupported: isAutoFitSupported,
+              isAutoFitSupported:
+                  isAutoFitSupported &&
+                  state.guide.viewType != LoomisViewType.profile,
+              autoFitDisabledReason: !isAutoFitSupported
+                  ? 'Detección automática no disponible en esta plataforma. '
+                        'Ajustá la guía manualmente.'
+                  : state.guide.viewType == LoomisViewType.profile
+                  ? 'Auto-ajuste no disponible para vista de perfil. '
+                        'Ajustá la guía manualmente.'
+                  : null,
               isAutoFitting: _isAutoFitting,
               onAutoFit: () => unawaited(_runAutoFit(face, silent: false)),
               onOpacityChanged: controller.setGuideOpacity,
               onStrokeWidthChanged: controller.setGuideStrokeWidth,
               onReset: () {
                 controller.resetGuide();
-                if (isAutoFitSupported) {
+                if (isAutoFitSupported &&
+                    state.guide.viewType != LoomisViewType.profile) {
                   unawaited(_runAutoFit(face, silent: true));
                 }
               },

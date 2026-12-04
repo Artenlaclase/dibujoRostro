@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../domain/loomis_guide.dart';
+
 /// Simplified Loomis guide controls: Auto-Fit action, opacity slider, stroke
 /// width slider, and reset action.
 class LoomisSlidersPanel extends StatelessWidget {
   const LoomisSlidersPanel({
+    required this.viewType,
     required this.guideOpacity,
     required this.guideStrokeWidth,
     required this.isAutoFitSupported,
@@ -12,13 +15,16 @@ class LoomisSlidersPanel extends StatelessWidget {
     required this.onOpacityChanged,
     required this.onStrokeWidthChanged,
     required this.onReset,
+    this.autoFitDisabledReason,
     super.key,
   });
 
+  final LoomisViewType viewType;
   final double guideOpacity;
   final double guideStrokeWidth;
   final bool isAutoFitSupported;
   final bool isAutoFitting;
+  final String? autoFitDisabledReason;
   final VoidCallback onAutoFit;
   final ValueChanged<double> onOpacityChanged;
   final ValueChanged<double> onStrokeWidthChanged;
@@ -37,7 +43,11 @@ class LoomisSlidersPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('Guía Loomis', style: textTheme.titleSmall),
+              Text(
+                'Guía Loomis · ${viewType.label}',
+                key: const Key('loomis-view-type-label'),
+                style: textTheme.titleSmall,
+              ),
               const Spacer(),
               TextButton.icon(
                 key: const Key('reset-guide-button'),
@@ -86,8 +96,9 @@ class LoomisSlidersPanel extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Detección automática no disponible en esta plataforma. '
-                      'Ajustá la guía manualmente.',
+                      autoFitDisabledReason ??
+                          'Detección automática no disponible en esta '
+                              'plataforma. Ajustá la guía manualmente.',
                       style: textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
