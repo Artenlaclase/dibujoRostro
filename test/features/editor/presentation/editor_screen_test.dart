@@ -412,4 +412,67 @@ void main() {
     expect(guide.viewType, LoomisViewType.threeQuarter);
     expect(find.text('Guía Loomis · 3/4'), findsOneWidget);
   });
+
+  testWidgets(
+    'supports 2-finger pinch zoom in Draw mode without stray strokes and resets via button',
+    (tester) async {
+      final container = await pumpEditor(tester);
+
+      // Switch to Draw mode
+      await tester.tap(find.text('Dibujar'));
+      await tester.pumpAndSettle();
+
+      final canvasFinder = find.byKey(const Key('editor-canvas-listener'));
+      final rect = tester.getRect(canvasFinder);
+      final center = rect.center;
+
+      // Simulate 2-finger pinch-out gesture
+      final finger1 = await tester.startGesture(
+        center + const Offset(-20, 0),
+        pointer: 10,
+      );
+      final finger2 = await tester.startGesture(
+        center + const Offset(20, 0),
+        pointer: 11,
+      );
+      await tester.pump();
+
+      await finger1.moveBy(const Offset(-40, 0));
+      await finger2.moveBy(const Offset(40, 0));
+      await tester.pump();
+
+      await finger1.up();
+      await finger2.up();
+      await tester.pumpAndSettle();
+
+      // Transform scale increased > 1.0
+      final transformWidget = tester.widget<Transform>(
+        find.byKey(const Key('editor-canvas-transform')),
+      );
+      expect(transformWidget.transform.getMaxScaleOnAxis(), greaterThan(1.2));
+
+      // No stray stroke was committed by the 2-finger pinch
+      expect(
+        container.read(editorControllerProvider('test-face')).strokes,
+        isEmpty,
+      );
+
+      // Drawing 1-finger stroke while zoomed still works cleanly
+      await tester.drag(canvasFinder, const Offset(40, 30));
+      await tester.pump();
+      expect(
+        container.read(editorControllerProvider('test-face')).strokes.length,
+        1,
+      );
+
+      // Tap "Centrar imagen" -> resets zoom back to 1.0
+      await tester.tap(find.byKey(const Key('editor-reset-zoom')));
+      await tester.pumpAndSettle();
+
+      final resetTransform = tester.widget<Transform>(
+        find.byKey(const Key('editor-canvas-transform')),
+      );
+      expect(resetTransform.transform.getMaxScaleOnAxis(), closeTo(1.0, 1e-6));
+    },
+  );
 }

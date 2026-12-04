@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +21,7 @@ import '../domain/editor_state.dart';
 import '../domain/loomis_auto_fitter.dart';
 import '../domain/loomis_guide.dart';
 import '../domain/stylus_input_source.dart';
+import 'canvas_transform_math.dart';
 import 'drawing_canvas_painter.dart';
 import 'drawing_tools_panel.dart';
 import 'loomis_painter.dart';
@@ -40,11 +42,16 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   final GlobalKey _exportBoundaryKey = GlobalKey();
   final StrokePictureCache _pictureCache = StrokePictureCache();
   final ActiveStrokeNotifier _activeStrokeNotifier = ActiveStrokeNotifier();
+  final TransformationController _transformationController =
+      TransformationController();
+  final Set<int> _downPointers = <int>{};
   static const LoomisAutoFitter _autoFitter = LoomisAutoFitter();
 
   StreamSubscription<StylusEvent>? _stylusSubscription;
   StylusInputSource? _subscribedSource;
   Size _canvasSize = Size.zero;
+  double _previousScale = 1.0;
+  Offset _previousFocalPoint = Offset.zero;
   bool _isExporting = false;
   bool _isAutoFitting = false;
   bool _initialAutoFitTriggered = false;
@@ -54,9 +61,60 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   @override
   void dispose() {
     unawaited(_stylusSubscription?.cancel());
+    _transformationController.dispose();
     _activeStrokeNotifier.dispose();
     _pictureCache.dispose();
     super.dispose();
+  }
+
+  void _resetViewport() {
+    _transformationController.value = Matrix4.identity();
+  }
+
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || _canvasSize.isEmpty) {
+      return;
+    }
+    final dy = event.scrollDelta.dy;
+    if (dy == 0) {
+      return;
+    }
+    final scaleFactor = dy < 0 ? 1.15 : 1.0 / 1.15;
+    _transformationController.value = CanvasTransformMath.applyZoomAndPan(
+      current: _transformationController.value,
+      scaleFactor: scaleFactor,
+      focalPoint: event.localPosition,
+      viewportSize: _canvasSize,
+    );
+  }
+
+  void _handleScaleStart(ScaleStartDetails details) {
+    _previousScale = 1.0;
+    _previousFocalPoint = details.localFocalPoint;
+  }
+
+  void _handleScaleUpdate(ScaleUpdateDetails details) {
+    // Only zoom/pan on 2+ finger gestures (or explicit scale change).
+    if (details.pointerCount < 2 && details.scale == 1.0) {
+      return;
+    }
+    if (_canvasSize.isEmpty) {
+      return;
+    }
+    final stepScale = _previousScale > 0
+        ? details.scale / _previousScale
+        : 1.0;
+    final panDelta = details.localFocalPoint - _previousFocalPoint;
+    _previousScale = details.scale;
+    _previousFocalPoint = details.localFocalPoint;
+
+    _transformationController.value = CanvasTransformMath.applyZoomAndPan(
+      current: _transformationController.value,
+      scaleFactor: stepScale,
+      focalPoint: details.localFocalPoint,
+      viewportSize: _canvasSize,
+      panDelta: panDelta,
+    );
   }
 
   void _ensureSubscribed(StylusInputSource source) {
@@ -170,6 +228,23 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       editorControllerProvider(widget.faceId).notifier,
     );
 
+    final matrix = _transformationController.value;
+    final scenePosition = CanvasTransformMath.viewportToScene(
+      event.position,
+      matrix,
+    );
+    final sceneDelta = CanvasTransformMath.viewportDeltaToScene(
+      event.delta,
+      matrix,
+    );
+    final scenePoint = StrokePoint(
+      x: scenePosition.dx,
+      y: scenePosition.dy,
+      pressure: event.pressure,
+      tilt: event.tilt,
+      orientation: event.orientation,
+    );
+
     switch (event.phase) {
       case StylusEventPhase.down:
         if (_activePointer != null) {
@@ -178,7 +253,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _activePointer = event.pointerId;
         if (state.mode == EditorToolMode.draw) {
           _activeStrokeNotifier.start(
-            point: StrokePoint.fromStylusEvent(event),
+            point: scenePoint,
             colorValue: state.strokeColorValue,
             baseWidth: state.strokeWidth,
           );
@@ -193,12 +268,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         if (state.mode == EditorToolMode.moveGuide) {
           if (_canvasSize.width > 0 && _canvasSize.height > 0) {
             controller.moveGuideBy(
-              event.delta.dx / _canvasSize.width,
-              event.delta.dy / _canvasSize.height,
+              sceneDelta.dx / _canvasSize.width,
+              sceneDelta.dy / _canvasSize.height,
             );
           }
         } else {
-          _activeStrokeNotifier.append(StrokePoint.fromStylusEvent(event));
+          _activeStrokeNotifier.append(scenePoint);
         }
       case StylusEventPhase.up:
       case StylusEventPhase.cancel:
@@ -297,6 +372,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             tooltip: 'Borrar todo',
             onPressed: editorState.canUndo ? controller.clearStrokes : null,
             icon: const Icon(Icons.delete_sweep_outlined),
+          ),
+          IconButton(
+            key: const Key('editor-reset-zoom'),
+            tooltip: 'Centrar imagen',
+            onPressed: _resetViewport,
+            icon: const Icon(Icons.center_focus_strong_outlined),
           ),
           IconButton(
             key: const Key('editor-ghost'),
@@ -408,53 +489,86 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
               return Listener(
                 key: const Key('editor-canvas-listener'),
                 behavior: HitTestBehavior.opaque,
-                onPointerDown: pointerSource?.handlePointerDown,
-                onPointerMove: pointerSource?.handlePointerMove,
-                onPointerUp: pointerSource?.handlePointerUp,
-                onPointerCancel: pointerSource?.handlePointerCancel,
-                child: ClipRect(
-                  child: RepaintBoundary(
-                    key: _exportBoundaryKey,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        RepaintBoundary(
-                          child: FaceImage(
-                            imageUrl: face.imageUrl,
-                            localPath: face.localPath,
-                            semanticLabel: face.label,
-                          ),
-                        ),
-                        RepaintBoundary(
-                          child: CustomPaint(
-                            key: const Key('loomis-guide-paint'),
-                            isComplex: true,
-                            painter: LoomisPainter(
-                              guide: state.guide,
-                              ghostMode: state.ghostMode,
-                              guideOpacity: state.guideOpacity,
-                              guideStrokeWidth: state.guideStrokeWidth,
+                onPointerSignal: _handlePointerSignal,
+                onPointerDown: (event) {
+                  _downPointers.add(event.pointer);
+                  if (_downPointers.length >= 2) {
+                    _activeStrokeNotifier.clear();
+                    _activePointer = null;
+                    return;
+                  }
+                  pointerSource?.handlePointerDown(event);
+                },
+                onPointerMove: (event) {
+                  if (_downPointers.length == 1) {
+                    pointerSource?.handlePointerMove(event);
+                  }
+                },
+                onPointerUp: (event) {
+                  _downPointers.remove(event.pointer);
+                  pointerSource?.handlePointerUp(event);
+                },
+                onPointerCancel: (event) {
+                  _downPointers.remove(event.pointer);
+                  pointerSource?.handlePointerCancel(event);
+                },
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onScaleStart: _handleScaleStart,
+                  onScaleUpdate: _handleScaleUpdate,
+                  child: ClipRect(
+                    child: ValueListenableBuilder<Matrix4>(
+                      valueListenable: _transformationController,
+                      builder: (context, matrix, child) => Transform(
+                        key: const Key('editor-canvas-transform'),
+                        transform: matrix,
+                        alignment: Alignment.topLeft,
+                        child: child,
+                      ),
+                      child: RepaintBoundary(
+                        key: _exportBoundaryKey,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            RepaintBoundary(
+                              child: FaceImage(
+                                imageUrl: face.imageUrl,
+                                localPath: face.localPath,
+                                semanticLabel: face.label,
+                              ),
                             ),
-                          ),
-                        ),
-                        RepaintBoundary(
-                          child: CustomPaint(
-                            key: const Key('drawing-strokes-paint'),
-                            isComplex: true,
-                            painter: CommittedStrokesPainter(
-                              cachedPicture: cachedPicture,
-                              strokeCount: state.strokes.length,
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                key: const Key('loomis-guide-paint'),
+                                isComplex: true,
+                                painter: LoomisPainter(
+                                  guide: state.guide,
+                                  ghostMode: state.ghostMode,
+                                  guideOpacity: state.guideOpacity,
+                                  guideStrokeWidth: state.guideStrokeWidth,
+                                ),
+                              ),
                             ),
-                          ),
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                key: const Key('drawing-strokes-paint'),
+                                isComplex: true,
+                                painter: CommittedStrokesPainter(
+                                  cachedPicture: cachedPicture,
+                                  strokeCount: state.strokes.length,
+                                ),
+                              ),
+                            ),
+                            CustomPaint(
+                              key: const Key('active-stroke-paint'),
+                              willChange: true,
+                              painter: ActiveStrokePainter(
+                                notifier: _activeStrokeNotifier,
+                              ),
+                            ),
+                          ],
                         ),
-                        CustomPaint(
-                          key: const Key('active-stroke-paint'),
-                          willChange: true,
-                          painter: ActiveStrokePainter(
-                            notifier: _activeStrokeNotifier,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
