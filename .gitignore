@@ -57,3 +57,4 @@ CHANGES*.md
 *INFORME*.md
 *report*.md
 *REPORT*.md
+!/QA_REPORT.md

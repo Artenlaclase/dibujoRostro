@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Atelier Loomis necesita acceso a tu cámara para que puedas usar tus propias fotos como referencia de dibujo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Atelier Loomis necesita acceso a tu galería de fotos para importar retratos de referencia y guardar tus prácticas.</string>
 </dict>
 </plist>
