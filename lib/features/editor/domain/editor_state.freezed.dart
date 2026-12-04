@@ -223,7 +223,7 @@ return $default(_that.guide,_that.guideOpacity,_that.guideStrokeWidth,_that.mode
 
 
 class _EditorState extends EditorState {
-  const _EditorState({this.guide = const LoomisGuide(), this.guideOpacity = 1.0, this.guideStrokeWidth = 1.5, this.mode = EditorToolMode.moveGuide, this.ghostMode = false, final  List<DrawingStroke> strokes = const <DrawingStroke>[], this.activeStroke, this.strokeColorValue = 0xFFF5EFEA, this.strokeWidth = 3.5}): _strokes = strokes,super._();
+  const _EditorState({this.guide = const LoomisGuide(), this.guideOpacity = 1.0, this.guideStrokeWidth = 1.5, this.mode = EditorToolMode.moveGuide, this.ghostMode = false, final  List<DrawingStroke> strokes = const <DrawingStroke>[], this.activeStroke, this.strokeColorValue = 0xFFFFFFFF, this.strokeWidth = 3.0}): _strokes = strokes,super._();
   
 
 @override@JsonKey() final  LoomisGuide guide;

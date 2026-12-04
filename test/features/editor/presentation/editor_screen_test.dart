@@ -321,4 +321,44 @@ void main() {
       isEmpty,
     );
   });
+
+  testWidgets(
+    'shows DrawingToolsPanel only in Draw mode and applies selected color and width',
+    (tester) async {
+      final container = await pumpEditor(tester);
+
+      // Hidden in Move Guide mode
+      expect(find.byKey(const Key('drawing-tools-panel')), findsNothing);
+
+      // Switch to Draw mode -> palette and stroke width selector appear
+      await tester.tap(find.text('Dibujar'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('drawing-tools-panel')), findsOneWidget);
+
+      // Select Sanguine (#8C3A2B) and Thick (6.0)
+      await tester.tap(find.byKey(const Key('palette-color-sanguine')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('stroke-width-thick')));
+      await tester.pump();
+
+      // Draw a stroke and verify recorded color & baseWidth
+      await tester.drag(
+        find.byKey(const Key('editor-canvas-listener')),
+        const Offset(45, 35),
+      );
+      await tester.pump();
+
+      final strokes = container
+          .read(editorControllerProvider('test-face'))
+          .strokes;
+      expect(strokes.length, 1);
+      expect(strokes.first.colorValue, 0xFF8C3A2B);
+      expect(strokes.first.baseWidth, 6.0);
+
+      // Persisted in SharedPreferences
+      final prefs = container.read(sharedPreferencesProvider);
+      expect(prefs.getInt('editor_stroke_color'), 0xFF8C3A2B);
+      expect(prefs.getDouble('editor_stroke_width'), 6.0);
+    },
+  );
 }
