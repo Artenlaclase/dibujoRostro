@@ -15,6 +15,9 @@ abstract final class HiveBoxes {
 
   /// Raw compressed JPEG bytes for user-uploaded photos on Web.
   static const userPhotos = 'user_photos';
+
+  /// Raw exported PNG bytes for saved practices on Web.
+  static const practices = 'user_practices';
 }
 
 /// Synchronous [SharedPreferences] instance.
