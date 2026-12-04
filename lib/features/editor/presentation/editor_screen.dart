@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,9 +10,10 @@ import '../../../core/widgets/face_image.dart';
 import '../../catalog/domain/catalog_providers.dart';
 import '../../catalog/domain/face_reference.dart';
 import '../data/png_exporter.dart';
-import '../domain/drawing_stroke.dart';
+import '../data/pointer_stylus_input_source.dart';
 import '../domain/editor_controller.dart';
 import '../domain/editor_state.dart';
+import '../domain/stylus_input_source.dart';
 import 'drawing_canvas_painter.dart';
 import 'loomis_painter.dart';
 import 'loomis_sliders_panel.dart';
@@ -29,14 +32,74 @@ class EditorScreen extends ConsumerStatefulWidget {
 class _EditorScreenState extends ConsumerState<EditorScreen> {
   final GlobalKey _exportBoundaryKey = GlobalKey();
   final StrokePictureCache _pictureCache = StrokePictureCache();
+  StreamSubscription<StylusEvent>? _stylusSubscription;
+  StylusInputSource? _subscribedSource;
+  Size _canvasSize = Size.zero;
   bool _isExporting = false;
   bool _showSliders = true;
   int? _activePointer;
 
   @override
   void dispose() {
+    unawaited(_stylusSubscription?.cancel());
     _pictureCache.dispose();
     super.dispose();
+  }
+
+  void _ensureSubscribed(StylusInputSource source) {
+    if (identical(_subscribedSource, source)) {
+      return;
+    }
+    unawaited(_stylusSubscription?.cancel());
+    _subscribedSource = source;
+    _stylusSubscription = source.events.listen(_handleStylusEvent);
+  }
+
+  void _handleStylusEvent(StylusEvent event) {
+    if (!mounted) {
+      return;
+    }
+    final state = ref.read(editorControllerProvider(widget.faceId));
+    final controller = ref.read(
+      editorControllerProvider(widget.faceId).notifier,
+    );
+
+    switch (event.phase) {
+      case StylusEventPhase.down:
+        if (_activePointer != null) {
+          return;
+        }
+        _activePointer = event.pointerId;
+        if (state.mode == EditorToolMode.draw) {
+          controller.recordStrokePoint(event);
+          if (kDebugMode) {
+            debugPrint('[Stylus] down: $event');
+          }
+        }
+      case StylusEventPhase.move:
+        if (_activePointer != event.pointerId) {
+          return;
+        }
+        if (state.mode == EditorToolMode.moveGuide) {
+          if (_canvasSize.width > 0 && _canvasSize.height > 0) {
+            controller.moveGuideBy(
+              event.delta.dx / _canvasSize.width,
+              event.delta.dy / _canvasSize.height,
+            );
+          }
+        } else {
+          controller.recordStrokePoint(event);
+        }
+      case StylusEventPhase.up:
+      case StylusEventPhase.cancel:
+        if (_activePointer != event.pointerId) {
+          return;
+        }
+        _activePointer = null;
+        if (state.mode == EditorToolMode.draw) {
+          controller.recordStrokePoint(event);
+        }
+    }
   }
 
   Future<void> _exportPng(FaceReference? face) async {
@@ -96,6 +159,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final controller = ref.read(
       editorControllerProvider(widget.faceId).notifier,
     );
+    final stylusSource = ref.watch(stylusInputSourceProvider(widget.faceId));
+    _ensureSubscribed(stylusSource);
+
     final cachedPicture = _pictureCache.sync(editorState.strokes);
 
     return Scaffold(
@@ -155,7 +221,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                 final canvasWidget = _buildCanvas(
                   face: face,
                   state: editorState,
-                  controller: controller,
+                  stylusSource: stylusSource,
                   cachedPicture: cachedPicture,
                 );
                 final controlsPanel = _buildControls(
@@ -204,9 +270,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   Widget _buildCanvas({
     required FaceReference face,
     required EditorState state,
-    required EditorController controller,
+    required StylusInputSource stylusSource,
     required ui.Picture? cachedPicture,
   }) {
+    final pointerSource = stylusSource is PointerStylusInputSource
+        ? stylusSource
+        : null;
+
     return ColoredBox(
       color: Colors.black,
       child: Center(
@@ -214,64 +284,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           aspectRatio: 3 / 4,
           child: LayoutBuilder(
             builder: (context, canvasConstraints) {
-              final canvasSize = canvasConstraints.biggest;
+              _canvasSize = canvasConstraints.biggest;
               return Listener(
                 key: const Key('editor-canvas-listener'),
                 behavior: HitTestBehavior.opaque,
-                onPointerDown: (event) {
-                  if (_activePointer != null) {
-                    return;
-                  }
-                  _activePointer = event.pointer;
-                  if (state.mode == EditorToolMode.draw) {
-                    controller.startStroke(
-                      StrokePoint(
-                        x: event.localPosition.dx,
-                        y: event.localPosition.dy,
-                        pressure: _normalizePressure(event),
-                      ),
-                    );
-                  }
-                },
-                onPointerMove: (event) {
-                  if (_activePointer != event.pointer) {
-                    return;
-                  }
-                  if (state.mode == EditorToolMode.moveGuide) {
-                    if (canvasSize.width > 0 && canvasSize.height > 0) {
-                      controller.moveGuideBy(
-                        event.delta.dx / canvasSize.width,
-                        event.delta.dy / canvasSize.height,
-                      );
-                    }
-                  } else {
-                    controller.appendStrokePoint(
-                      StrokePoint(
-                        x: event.localPosition.dx,
-                        y: event.localPosition.dy,
-                        pressure: _normalizePressure(event),
-                      ),
-                    );
-                  }
-                },
-                onPointerUp: (event) {
-                  if (_activePointer != event.pointer) {
-                    return;
-                  }
-                  _activePointer = null;
-                  if (state.mode == EditorToolMode.draw) {
-                    controller.commitStroke();
-                  }
-                },
-                onPointerCancel: (event) {
-                  if (_activePointer != event.pointer) {
-                    return;
-                  }
-                  _activePointer = null;
-                  if (state.mode == EditorToolMode.draw) {
-                    controller.commitStroke();
-                  }
-                },
+                onPointerDown: pointerSource?.handlePointerDown,
+                onPointerMove: pointerSource?.handlePointerMove,
+                onPointerUp: pointerSource?.handlePointerUp,
+                onPointerCancel: pointerSource?.handlePointerCancel,
                 child: ClipRect(
                   child: RepaintBoundary(
                     key: _exportBoundaryKey,
@@ -373,13 +393,5 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         ],
       ],
     );
-  }
-
-  double _normalizePressure(PointerEvent event) {
-    final range = event.pressureMax - event.pressureMin;
-    if (range <= 0) {
-      return 1.0;
-    }
-    return ((event.pressure - event.pressureMin) / range).clamp(0.15, 1.0);
   }
 }

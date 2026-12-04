@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'drawing_stroke.dart';
 import 'editor_state.dart';
 import 'loomis_guide.dart';
+import 'stylus_input_source.dart';
 
 part 'editor_controller.g.dart';
 
@@ -37,6 +38,20 @@ class EditorController extends _$EditorController {
 
   void resetGuide() {
     state = state.copyWith(guide: const LoomisGuide());
+  }
+
+  /// Handles a normalized [StylusEvent] for drawing mode, preserving pressure,
+  /// tilt, and orientation on each recorded [StrokePoint].
+  void recordStrokePoint(StylusEvent event) {
+    switch (event.phase) {
+      case StylusEventPhase.down:
+        startStroke(StrokePoint.fromStylusEvent(event));
+      case StylusEventPhase.move:
+        appendStrokePoint(StrokePoint.fromStylusEvent(event));
+      case StylusEventPhase.up:
+      case StylusEventPhase.cancel:
+        commitStroke();
+    }
   }
 
   void startStroke(StrokePoint point) {
