@@ -9,16 +9,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/face_image.dart';
 import '../../catalog/domain/catalog_providers.dart';
 import '../../catalog/domain/face_reference.dart';
+import '../data/face_image_resolver.dart';
+import '../data/face_landmark_detector.dart';
 import '../data/png_exporter.dart';
 import '../data/pointer_stylus_input_source.dart';
+import '../domain/detected_face_landmarks.dart';
 import '../domain/editor_controller.dart';
 import '../domain/editor_state.dart';
+import '../domain/loomis_auto_fitter.dart';
 import '../domain/stylus_input_source.dart';
 import 'drawing_canvas_painter.dart';
 import 'loomis_painter.dart';
 import 'loomis_sliders_panel.dart';
 
-/// Interactive Loomis editor: reference photo + adjustable vector Loomis guide
+/// Interactive Loomis editor: reference photo + auto-fitted vector Loomis guide
 /// + freehand drawing layer with `ui.Picture` stroke caching and PNG export.
 class EditorScreen extends ConsumerStatefulWidget {
   const EditorScreen({required this.faceId, super.key});
@@ -32,11 +36,15 @@ class EditorScreen extends ConsumerStatefulWidget {
 class _EditorScreenState extends ConsumerState<EditorScreen> {
   final GlobalKey _exportBoundaryKey = GlobalKey();
   final StrokePictureCache _pictureCache = StrokePictureCache();
+  static const LoomisAutoFitter _autoFitter = LoomisAutoFitter();
+
   StreamSubscription<StylusEvent>? _stylusSubscription;
   StylusInputSource? _subscribedSource;
   Size _canvasSize = Size.zero;
   bool _isExporting = false;
-  bool _showSliders = true;
+  bool _isAutoFitting = false;
+  bool _initialAutoFitTriggered = false;
+  bool _showControls = true;
   int? _activePointer;
 
   @override
@@ -53,6 +61,95 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     unawaited(_stylusSubscription?.cancel());
     _subscribedSource = source;
     _stylusSubscription = source.events.listen(_handleStylusEvent);
+  }
+
+  void _scheduleInitialAutoFit(FaceReference face) {
+    if (_initialAutoFitTriggered) {
+      return;
+    }
+    final detector = ref.read(faceLandmarkDetectorProvider);
+    if (!detector.isSupported) {
+      _initialAutoFitTriggered = true;
+      return;
+    }
+    _initialAutoFitTriggered = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(_runAutoFit(face, silent: true));
+      }
+    });
+  }
+
+  Future<void> _runAutoFit(FaceReference face, {required bool silent}) async {
+    if (_isAutoFitting) {
+      return;
+    }
+    final detector = ref.read(faceLandmarkDetectorProvider);
+    if (!detector.isSupported) {
+      if (!silent && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Detección automática no disponible en esta plataforma. '
+              'Ajustá la guía manualmente.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() => _isAutoFitting = true);
+    try {
+      final resolver = ref.read(faceImageResolverProvider);
+      final resolved = await resolver.resolve(face);
+      if (resolved == null) {
+        throw const FaceDetectionException(
+          code: FaceDetectionErrorCode.processingFailed,
+          message: 'No se pudo cargar la imagen para detectar el rostro.',
+        );
+      }
+
+      final landmarks = await detector.detectFromFile(resolved.file);
+      if (!mounted) {
+        return;
+      }
+
+      final canvasSize = _canvasSize.isEmpty
+          ? const Size(300, 400)
+          : _canvasSize;
+      final fittedGuide = _autoFitter.fit(
+        landmarks: landmarks,
+        imageSize: resolved.imageSize,
+        canvasSize: canvasSize,
+      );
+
+      ref
+          .read(editorControllerProvider(widget.faceId).notifier)
+          .applyAutoFit(fittedGuide);
+
+      if (!silent && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Guía Loomis auto-ajustada al rostro')),
+        );
+      }
+    } on FaceDetectionException catch (e) {
+      if (!silent && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } on Object {
+      if (!silent && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo auto-ajustar la guía')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isAutoFitting = false);
+      }
+    }
   }
 
   void _handleStylusEvent(StylusEvent event) {
@@ -160,7 +257,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       editorControllerProvider(widget.faceId).notifier,
     );
     final stylusSource = ref.watch(stylusInputSourceProvider(widget.faceId));
+    final detector = ref.watch(faceLandmarkDetectorProvider);
     _ensureSubscribed(stylusSource);
+
+    if (face != null) {
+      _scheduleInitialAutoFit(face);
+    }
 
     final cachedPicture = _pictureCache.sync(editorState.strokes);
 
@@ -225,8 +327,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   cachedPicture: cachedPicture,
                 );
                 final controlsPanel = _buildControls(
+                  face: face,
                   state: editorState,
                   controller: controller,
+                  isAutoFitSupported: detector.isSupported,
                   isWide: isWide,
                 );
 
@@ -310,6 +414,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                             painter: LoomisPainter(
                               guide: state.guide,
                               ghostMode: state.ghostMode,
+                              guideOpacity: state.guideOpacity,
+                              guideStrokeWidth: state.guideStrokeWidth,
                             ),
                           ),
                         ),
@@ -334,8 +440,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   }
 
   Widget _buildControls({
+    required FaceReference face,
     required EditorState state,
     required EditorController controller,
+    required bool isAutoFitSupported,
     required bool isWide,
   }) {
     return Column(
@@ -370,26 +478,36 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                 const SizedBox(width: 8),
                 IconButton(
                   key: const Key('toggle-sliders-button'),
-                  tooltip: _showSliders
+                  tooltip: _showControls
                       ? 'Ocultar controles'
                       : 'Mostrar controles',
-                  onPressed: () => setState(() => _showSliders = !_showSliders),
+                  onPressed: () =>
+                      setState(() => _showControls = !_showControls),
                   icon: Icon(
-                    _showSliders ? Icons.expand_more : Icons.expand_less,
+                    _showControls ? Icons.expand_more : Icons.expand_less,
                   ),
                 ),
               ],
             ],
           ),
         ),
-        if (isWide || _showSliders) ...[
+        if (isWide || _showControls) ...[
           const Divider(height: 1),
           LoomisSlidersPanel(
-            guide: state.guide,
-            onChanged: (updated) => controller.updateGuide((_) => updated),
-            onReset: controller.resetGuide,
+            guideOpacity: state.guideOpacity,
+            guideStrokeWidth: state.guideStrokeWidth,
+            isAutoFitSupported: isAutoFitSupported,
+            isAutoFitting: _isAutoFitting,
+            onAutoFit: () => unawaited(_runAutoFit(face, silent: false)),
+            onOpacityChanged: controller.setGuideOpacity,
+            onStrokeWidthChanged: controller.setGuideStrokeWidth,
+            onReset: () {
+              controller.resetGuide();
+              if (isAutoFitSupported) {
+                unawaited(_runAutoFit(face, silent: true));
+              }
+            },
           ),
-          const SizedBox(height: 8),
         ],
       ],
     );

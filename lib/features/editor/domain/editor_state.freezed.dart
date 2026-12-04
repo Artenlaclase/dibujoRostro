@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$EditorState {
 
- LoomisGuide get guide; EditorToolMode get mode; bool get ghostMode; List<DrawingStroke> get strokes; DrawingStroke? get activeStroke; int get strokeColorValue; double get strokeWidth;
+ LoomisGuide get guide; double get guideOpacity; double get guideStrokeWidth; EditorToolMode get mode; bool get ghostMode; List<DrawingStroke> get strokes; DrawingStroke? get activeStroke; int get strokeColorValue; double get strokeWidth;
 /// Create a copy of EditorState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $EditorStateCopyWith<EditorState> get copyWith => _$EditorStateCopyWithImpl<Edit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EditorState&&(identical(other.guide, guide) || other.guide == guide)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.ghostMode, ghostMode) || other.ghostMode == ghostMode)&&const DeepCollectionEquality().equals(other.strokes, strokes)&&(identical(other.activeStroke, activeStroke) || other.activeStroke == activeStroke)&&(identical(other.strokeColorValue, strokeColorValue) || other.strokeColorValue == strokeColorValue)&&(identical(other.strokeWidth, strokeWidth) || other.strokeWidth == strokeWidth));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EditorState&&(identical(other.guide, guide) || other.guide == guide)&&(identical(other.guideOpacity, guideOpacity) || other.guideOpacity == guideOpacity)&&(identical(other.guideStrokeWidth, guideStrokeWidth) || other.guideStrokeWidth == guideStrokeWidth)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.ghostMode, ghostMode) || other.ghostMode == ghostMode)&&const DeepCollectionEquality().equals(other.strokes, strokes)&&(identical(other.activeStroke, activeStroke) || other.activeStroke == activeStroke)&&(identical(other.strokeColorValue, strokeColorValue) || other.strokeColorValue == strokeColorValue)&&(identical(other.strokeWidth, strokeWidth) || other.strokeWidth == strokeWidth));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,guide,mode,ghostMode,const DeepCollectionEquality().hash(strokes),activeStroke,strokeColorValue,strokeWidth);
+int get hashCode => Object.hash(runtimeType,guide,guideOpacity,guideStrokeWidth,mode,ghostMode,const DeepCollectionEquality().hash(strokes),activeStroke,strokeColorValue,strokeWidth);
 
 @override
 String toString() {
-  return 'EditorState(guide: $guide, mode: $mode, ghostMode: $ghostMode, strokes: $strokes, activeStroke: $activeStroke, strokeColorValue: $strokeColorValue, strokeWidth: $strokeWidth)';
+  return 'EditorState(guide: $guide, guideOpacity: $guideOpacity, guideStrokeWidth: $guideStrokeWidth, mode: $mode, ghostMode: $ghostMode, strokes: $strokes, activeStroke: $activeStroke, strokeColorValue: $strokeColorValue, strokeWidth: $strokeWidth)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $EditorStateCopyWith<$Res>  {
   factory $EditorStateCopyWith(EditorState value, $Res Function(EditorState) _then) = _$EditorStateCopyWithImpl;
 @useResult
 $Res call({
- LoomisGuide guide, EditorToolMode mode, bool ghostMode, List<DrawingStroke> strokes, DrawingStroke? activeStroke, int strokeColorValue, double strokeWidth
+ LoomisGuide guide, double guideOpacity, double guideStrokeWidth, EditorToolMode mode, bool ghostMode, List<DrawingStroke> strokes, DrawingStroke? activeStroke, int strokeColorValue, double strokeWidth
 });
 
 
@@ -62,10 +62,12 @@ class _$EditorStateCopyWithImpl<$Res>
 
 /// Create a copy of EditorState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? guide = null,Object? mode = null,Object? ghostMode = null,Object? strokes = null,Object? activeStroke = freezed,Object? strokeColorValue = null,Object? strokeWidth = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? guide = null,Object? guideOpacity = null,Object? guideStrokeWidth = null,Object? mode = null,Object? ghostMode = null,Object? strokes = null,Object? activeStroke = freezed,Object? strokeColorValue = null,Object? strokeWidth = null,}) {
   return _then(_self.copyWith(
 guide: null == guide ? _self.guide : guide // ignore: cast_nullable_to_non_nullable
-as LoomisGuide,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
+as LoomisGuide,guideOpacity: null == guideOpacity ? _self.guideOpacity : guideOpacity // ignore: cast_nullable_to_non_nullable
+as double,guideStrokeWidth: null == guideStrokeWidth ? _self.guideStrokeWidth : guideStrokeWidth // ignore: cast_nullable_to_non_nullable
+as double,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as EditorToolMode,ghostMode: null == ghostMode ? _self.ghostMode : ghostMode // ignore: cast_nullable_to_non_nullable
 as bool,strokes: null == strokes ? _self.strokes : strokes // ignore: cast_nullable_to_non_nullable
 as List<DrawingStroke>,activeStroke: freezed == activeStroke ? _self.activeStroke : activeStroke // ignore: cast_nullable_to_non_nullable
@@ -165,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( LoomisGuide guide,  EditorToolMode mode,  bool ghostMode,  List<DrawingStroke> strokes,  DrawingStroke? activeStroke,  int strokeColorValue,  double strokeWidth)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( LoomisGuide guide,  double guideOpacity,  double guideStrokeWidth,  EditorToolMode mode,  bool ghostMode,  List<DrawingStroke> strokes,  DrawingStroke? activeStroke,  int strokeColorValue,  double strokeWidth)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EditorState() when $default != null:
-return $default(_that.guide,_that.mode,_that.ghostMode,_that.strokes,_that.activeStroke,_that.strokeColorValue,_that.strokeWidth);case _:
+return $default(_that.guide,_that.guideOpacity,_that.guideStrokeWidth,_that.mode,_that.ghostMode,_that.strokes,_that.activeStroke,_that.strokeColorValue,_that.strokeWidth);case _:
   return orElse();
 
 }
@@ -186,10 +188,10 @@ return $default(_that.guide,_that.mode,_that.ghostMode,_that.strokes,_that.activ
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( LoomisGuide guide,  EditorToolMode mode,  bool ghostMode,  List<DrawingStroke> strokes,  DrawingStroke? activeStroke,  int strokeColorValue,  double strokeWidth)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( LoomisGuide guide,  double guideOpacity,  double guideStrokeWidth,  EditorToolMode mode,  bool ghostMode,  List<DrawingStroke> strokes,  DrawingStroke? activeStroke,  int strokeColorValue,  double strokeWidth)  $default,) {final _that = this;
 switch (_that) {
 case _EditorState():
-return $default(_that.guide,_that.mode,_that.ghostMode,_that.strokes,_that.activeStroke,_that.strokeColorValue,_that.strokeWidth);case _:
+return $default(_that.guide,_that.guideOpacity,_that.guideStrokeWidth,_that.mode,_that.ghostMode,_that.strokes,_that.activeStroke,_that.strokeColorValue,_that.strokeWidth);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +208,10 @@ return $default(_that.guide,_that.mode,_that.ghostMode,_that.strokes,_that.activ
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( LoomisGuide guide,  EditorToolMode mode,  bool ghostMode,  List<DrawingStroke> strokes,  DrawingStroke? activeStroke,  int strokeColorValue,  double strokeWidth)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( LoomisGuide guide,  double guideOpacity,  double guideStrokeWidth,  EditorToolMode mode,  bool ghostMode,  List<DrawingStroke> strokes,  DrawingStroke? activeStroke,  int strokeColorValue,  double strokeWidth)?  $default,) {final _that = this;
 switch (_that) {
 case _EditorState() when $default != null:
-return $default(_that.guide,_that.mode,_that.ghostMode,_that.strokes,_that.activeStroke,_that.strokeColorValue,_that.strokeWidth);case _:
+return $default(_that.guide,_that.guideOpacity,_that.guideStrokeWidth,_that.mode,_that.ghostMode,_that.strokes,_that.activeStroke,_that.strokeColorValue,_that.strokeWidth);case _:
   return null;
 
 }
@@ -221,10 +223,12 @@ return $default(_that.guide,_that.mode,_that.ghostMode,_that.strokes,_that.activ
 
 
 class _EditorState extends EditorState {
-  const _EditorState({this.guide = const LoomisGuide(), this.mode = EditorToolMode.moveGuide, this.ghostMode = false, final  List<DrawingStroke> strokes = const <DrawingStroke>[], this.activeStroke, this.strokeColorValue = 0xFFF5EFEA, this.strokeWidth = 3.5}): _strokes = strokes,super._();
+  const _EditorState({this.guide = const LoomisGuide(), this.guideOpacity = 1.0, this.guideStrokeWidth = 1.5, this.mode = EditorToolMode.moveGuide, this.ghostMode = false, final  List<DrawingStroke> strokes = const <DrawingStroke>[], this.activeStroke, this.strokeColorValue = 0xFFF5EFEA, this.strokeWidth = 3.5}): _strokes = strokes,super._();
   
 
 @override@JsonKey() final  LoomisGuide guide;
+@override@JsonKey() final  double guideOpacity;
+@override@JsonKey() final  double guideStrokeWidth;
 @override@JsonKey() final  EditorToolMode mode;
 @override@JsonKey() final  bool ghostMode;
  final  List<DrawingStroke> _strokes;
@@ -248,16 +252,16 @@ _$EditorStateCopyWith<_EditorState> get copyWith => __$EditorStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EditorState&&(identical(other.guide, guide) || other.guide == guide)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.ghostMode, ghostMode) || other.ghostMode == ghostMode)&&const DeepCollectionEquality().equals(other._strokes, _strokes)&&(identical(other.activeStroke, activeStroke) || other.activeStroke == activeStroke)&&(identical(other.strokeColorValue, strokeColorValue) || other.strokeColorValue == strokeColorValue)&&(identical(other.strokeWidth, strokeWidth) || other.strokeWidth == strokeWidth));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EditorState&&(identical(other.guide, guide) || other.guide == guide)&&(identical(other.guideOpacity, guideOpacity) || other.guideOpacity == guideOpacity)&&(identical(other.guideStrokeWidth, guideStrokeWidth) || other.guideStrokeWidth == guideStrokeWidth)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.ghostMode, ghostMode) || other.ghostMode == ghostMode)&&const DeepCollectionEquality().equals(other._strokes, _strokes)&&(identical(other.activeStroke, activeStroke) || other.activeStroke == activeStroke)&&(identical(other.strokeColorValue, strokeColorValue) || other.strokeColorValue == strokeColorValue)&&(identical(other.strokeWidth, strokeWidth) || other.strokeWidth == strokeWidth));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,guide,mode,ghostMode,const DeepCollectionEquality().hash(_strokes),activeStroke,strokeColorValue,strokeWidth);
+int get hashCode => Object.hash(runtimeType,guide,guideOpacity,guideStrokeWidth,mode,ghostMode,const DeepCollectionEquality().hash(_strokes),activeStroke,strokeColorValue,strokeWidth);
 
 @override
 String toString() {
-  return 'EditorState(guide: $guide, mode: $mode, ghostMode: $ghostMode, strokes: $strokes, activeStroke: $activeStroke, strokeColorValue: $strokeColorValue, strokeWidth: $strokeWidth)';
+  return 'EditorState(guide: $guide, guideOpacity: $guideOpacity, guideStrokeWidth: $guideStrokeWidth, mode: $mode, ghostMode: $ghostMode, strokes: $strokes, activeStroke: $activeStroke, strokeColorValue: $strokeColorValue, strokeWidth: $strokeWidth)';
 }
 
 
@@ -268,7 +272,7 @@ abstract mixin class _$EditorStateCopyWith<$Res> implements $EditorStateCopyWith
   factory _$EditorStateCopyWith(_EditorState value, $Res Function(_EditorState) _then) = __$EditorStateCopyWithImpl;
 @override @useResult
 $Res call({
- LoomisGuide guide, EditorToolMode mode, bool ghostMode, List<DrawingStroke> strokes, DrawingStroke? activeStroke, int strokeColorValue, double strokeWidth
+ LoomisGuide guide, double guideOpacity, double guideStrokeWidth, EditorToolMode mode, bool ghostMode, List<DrawingStroke> strokes, DrawingStroke? activeStroke, int strokeColorValue, double strokeWidth
 });
 
 
@@ -285,10 +289,12 @@ class __$EditorStateCopyWithImpl<$Res>
 
 /// Create a copy of EditorState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? guide = null,Object? mode = null,Object? ghostMode = null,Object? strokes = null,Object? activeStroke = freezed,Object? strokeColorValue = null,Object? strokeWidth = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? guide = null,Object? guideOpacity = null,Object? guideStrokeWidth = null,Object? mode = null,Object? ghostMode = null,Object? strokes = null,Object? activeStroke = freezed,Object? strokeColorValue = null,Object? strokeWidth = null,}) {
   return _then(_EditorState(
 guide: null == guide ? _self.guide : guide // ignore: cast_nullable_to_non_nullable
-as LoomisGuide,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
+as LoomisGuide,guideOpacity: null == guideOpacity ? _self.guideOpacity : guideOpacity // ignore: cast_nullable_to_non_nullable
+as double,guideStrokeWidth: null == guideStrokeWidth ? _self.guideStrokeWidth : guideStrokeWidth // ignore: cast_nullable_to_non_nullable
+as double,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as EditorToolMode,ghostMode: null == ghostMode ? _self.ghostMode : ghostMode // ignore: cast_nullable_to_non_nullable
 as bool,strokes: null == strokes ? _self._strokes : strokes // ignore: cast_nullable_to_non_nullable
 as List<DrawingStroke>,activeStroke: freezed == activeStroke ? _self.activeStroke : activeStroke // ignore: cast_nullable_to_non_nullable

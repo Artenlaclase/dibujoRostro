@@ -8,9 +8,14 @@ import 'package:atelier_loomis/features/catalog/domain/face_angle.dart';
 import 'package:atelier_loomis/features/catalog/domain/face_category.dart';
 import 'package:atelier_loomis/features/catalog/domain/face_reference.dart';
 import 'package:atelier_loomis/features/catalog/domain/face_repository.dart';
+import 'package:atelier_loomis/features/editor/data/face_image_resolver.dart';
+import 'package:atelier_loomis/features/editor/data/face_landmark_detector.dart';
 import 'package:atelier_loomis/features/editor/data/png_exporter.dart';
+import 'package:atelier_loomis/features/editor/domain/detected_face_landmarks.dart';
 import 'package:atelier_loomis/features/editor/domain/editor_controller.dart';
 import 'package:atelier_loomis/features/editor/presentation/editor_screen.dart';
+import 'package:atelier_loomis/features/editor/presentation/loomis_painter.dart';
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,6 +68,40 @@ class _CapturingPngExporter implements PngExporter {
   }
 }
 
+class _FakeSupportedDetector implements FaceLandmarkDetector {
+  int detectCalls = 0;
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<DetectedFaceLandmarks> detectFromFile(XFile imageFile) async {
+    detectCalls++;
+    return const DetectedFaceLandmarks(
+      boundingBox: Rect.fromLTRB(170, 160, 430, 540),
+      leftEye: Offset(240, 320),
+      rightEye: Offset(360, 320),
+      noseBase: Offset(300, 415),
+      chin: Offset(300, 515),
+      leftEar: Offset(165, 330),
+      rightEar: Offset(435, 330),
+      rollAngle: 12.0,
+    );
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class _FakeFaceImageResolver implements FaceImageResolver {
+  @override
+  Future<ResolvedFaceImage?> resolve(FaceReference face) async =>
+      ResolvedFaceImage(
+        file: XFile('fake_face.jpg'),
+        imageSize: const Size(600, 800),
+      );
+}
+
 void main() {
   const testFace = FaceReference(
     id: 'test-face',
@@ -74,6 +113,8 @@ void main() {
   Future<ProviderContainer> pumpEditor(
     WidgetTester tester, {
     _CapturingPngExporter? exporter,
+    FaceLandmarkDetector? detector,
+    FaceImageResolver? resolver,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -85,6 +126,10 @@ void main() {
           _SingleFaceRepository(testFace),
         ),
         if (exporter != null) pngExporterProvider.overrideWithValue(exporter),
+        if (detector != null)
+          faceLandmarkDetectorProvider.overrideWithValue(detector),
+        if (resolver != null)
+          faceImageResolverProvider.overrideWithValue(resolver),
       ],
     );
     addTearDown(container.dispose);
@@ -102,49 +147,114 @@ void main() {
     return container;
   }
 
-  testWidgets('updates Loomis guide via sliders, drag, and ghost mode', (
+  testWidgets(
+    'shows Auto-Fit button, fallback notice on unsupported platform, and '
+    'updates opacity, stroke width, drag, and ghost mode',
+    (tester) async {
+      final container = await pumpEditor(tester);
+
+      // Simplified UI: Auto-Fit button present + unsupported platform notice
+      expect(find.byKey(const Key('auto-fit-button')), findsOneWidget);
+      expect(find.text('✨ Auto-Ajustar guía'), findsOneWidget);
+      expect(
+        find.byKey(const Key('auto-fit-unsupported-notice')),
+        findsOneWidget,
+      );
+
+      // Old manual geometry sliders are removed
+      expect(find.byKey(const Key('slider-radius')), findsNothing);
+      expect(find.byKey(const Key('slider-tilt')), findsNothing);
+
+      final initialGuide = container
+          .read(editorControllerProvider('test-face'))
+          .guide;
+
+      // Drag canvas in Move Guide mode -> center shifts
+      await tester.drag(
+        find.byKey(const Key('editor-canvas-listener')),
+        const Offset(40, 30),
+      );
+      await tester.pump();
+
+      final movedGuide = container
+          .read(editorControllerProvider('test-face'))
+          .guide;
+      expect(movedGuide.centerX, greaterThan(initialGuide.centerX));
+      expect(movedGuide.centerY, greaterThan(initialGuide.centerY));
+
+      // Toggle ghost mode
+      await tester.tap(find.byKey(const Key('editor-ghost')));
+      await tester.pump();
+      expect(
+        container.read(editorControllerProvider('test-face')).ghostMode,
+        isTrue,
+      );
+
+      // Move Opacity slider -> updates controller and LoomisPainter
+      final opacitySlider = find.byKey(const Key('slider-guide-opacity'));
+      await tester.ensureVisible(opacitySlider);
+      await tester.drag(opacitySlider, const Offset(-100, 0));
+      await tester.pump();
+
+      final updatedOpacity = container
+          .read(editorControllerProvider('test-face'))
+          .guideOpacity;
+      expect(updatedOpacity, lessThan(1.0));
+      final painterAfterOpacity =
+          tester
+                  .widget<CustomPaint>(
+                    find.byKey(const Key('loomis-guide-paint')),
+                  )
+                  .painter!
+              as LoomisPainter;
+      expect(painterAfterOpacity.guideOpacity, closeTo(updatedOpacity, 1e-6));
+
+      // Move Stroke Width slider -> updates controller and LoomisPainter
+      final widthSlider = find.byKey(const Key('slider-guide-stroke-width'));
+      await tester.ensureVisible(widthSlider);
+      await tester.drag(widthSlider, const Offset(100, 0));
+      await tester.pump();
+
+      final updatedWidth = container
+          .read(editorControllerProvider('test-face'))
+          .guideStrokeWidth;
+      expect(updatedWidth, greaterThan(1.5));
+      final painterAfterWidth =
+          tester
+                  .widget<CustomPaint>(
+                    find.byKey(const Key('loomis-guide-paint')),
+                  )
+                  .painter!
+              as LoomisPainter;
+      expect(
+        painterAfterWidth.guideStrokeWidth,
+        closeTo(updatedWidth, 1e-6),
+      );
+    },
+  );
+
+  testWidgets('runs Auto-Fit automatically and on button tap when supported', (
     tester,
   ) async {
-    final container = await pumpEditor(tester);
-
-    final initialGuide = container
-        .read(editorControllerProvider('test-face'))
-        .guide;
-
-    // Drag canvas in Move Guide mode -> center shifts
-    await tester.drag(
-      find.byKey(const Key('editor-canvas-listener')),
-      const Offset(40, 30),
-    );
-    await tester.pump();
-
-    final movedGuide = container
-        .read(editorControllerProvider('test-face'))
-        .guide;
-    expect(movedGuide.centerX, greaterThan(initialGuide.centerX));
-    expect(movedGuide.centerY, greaterThan(initialGuide.centerY));
-
-    // Toggle ghost mode
-    expect(
-      container.read(editorControllerProvider('test-face')).ghostMode,
-      isFalse,
-    );
-    await tester.tap(find.byKey(const Key('editor-ghost')));
-    await tester.pump();
-    expect(
-      container.read(editorControllerProvider('test-face')).ghostMode,
-      isTrue,
+    final detector = _FakeSupportedDetector();
+    final container = await pumpEditor(
+      tester,
+      detector: detector,
+      resolver: _FakeFaceImageResolver(),
     );
 
-    // Move radius slider -> radius changes
-    final radiusSlider = find.byKey(const Key('slider-radius'));
-    await tester.ensureVisible(radiusSlider);
-    await tester.drag(radiusSlider, const Offset(80, 0));
-    await tester.pump();
-    expect(
-      container.read(editorControllerProvider('test-face')).guide.radius,
-      isNot(equals(initialGuide.radius)),
-    );
+    // Unsupported notice is hidden when supported
+    expect(find.byKey(const Key('auto-fit-unsupported-notice')), findsNothing);
+
+    // Initial auto-fit ran automatically on load
+    expect(detector.detectCalls, 1);
+    final fitted = container.read(editorControllerProvider('test-face')).guide;
+    expect(fitted.tiltDeg, closeTo(12.0, 1e-6));
+
+    // Manual button tap re-triggers detection
+    await tester.tap(find.byKey(const Key('auto-fit-button')));
+    await tester.pumpAndSettle();
+    expect(detector.detectCalls, 2);
   });
 
   testWidgets('draws strokes, undoes, clears, and exports valid PNG', (

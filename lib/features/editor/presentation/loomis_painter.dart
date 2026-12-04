@@ -8,16 +8,25 @@ class LoomisPainter extends CustomPainter {
   const LoomisPainter({
     required this.guide,
     required this.ghostMode,
+    this.guideOpacity = 1.0,
+    this.guideStrokeWidth = 1.5,
     this.lineColor = const Color(0xFFFFB74D),
   });
 
   final LoomisGuide guide;
   final bool ghostMode;
+  final double guideOpacity;
+  final double guideStrokeWidth;
   final Color lineColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) {
+      return;
+    }
+
+    final opacity = (ghostMode ? 0.25 : 0.88) * guideOpacity.clamp(0.0, 1.0);
+    if (opacity <= 0.001) {
       return;
     }
 
@@ -34,25 +43,26 @@ class LoomisPainter extends CustomPainter {
       canvasHeight: size.height,
     );
 
-    final opacity = ghostMode ? 0.25 : 0.88;
+    final strokeWidth = guideStrokeWidth.clamp(1.0, 5.0);
+
     final primaryPaint = Paint()
       ..color = lineColor.withValues(alpha: opacity)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
+      ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..isAntiAlias = true;
 
     final secondaryPaint = Paint()
       ..color = lineColor.withValues(alpha: opacity * 0.72)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
+      ..strokeWidth = (strokeWidth * 0.72).clamp(0.8, 4.0)
       ..strokeCap = StrokeCap.round
       ..isAntiAlias = true;
 
     final shadowPaint = Paint()
       ..color = Colors.black.withValues(alpha: opacity * 0.45)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.8
+      ..strokeWidth = strokeWidth + 1.8
       ..strokeCap = StrokeCap.round
       ..isAntiAlias = true;
 
@@ -98,7 +108,7 @@ class LoomisPainter extends CustomPainter {
     final dotPaint = Paint()
       ..color = lineColor.withValues(alpha: opacity)
       ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, 3.5, dotPaint);
+    canvas.drawCircle(center, (strokeWidth + 1.5).clamp(2.5, 5.5), dotPaint);
 
     canvas.restore();
   }
@@ -107,5 +117,7 @@ class LoomisPainter extends CustomPainter {
   bool shouldRepaint(covariant LoomisPainter oldDelegate) =>
       oldDelegate.guide != guide ||
       oldDelegate.ghostMode != ghostMode ||
+      oldDelegate.guideOpacity != guideOpacity ||
+      oldDelegate.guideStrokeWidth != guideStrokeWidth ||
       oldDelegate.lineColor != lineColor;
 }

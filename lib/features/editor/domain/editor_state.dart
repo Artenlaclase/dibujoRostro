@@ -20,6 +20,8 @@ enum EditorToolMode {
 abstract class EditorState with _$EditorState {
   const factory EditorState({
     @Default(LoomisGuide()) LoomisGuide guide,
+    @Default(1.0) double guideOpacity,
+    @Default(1.5) double guideStrokeWidth,
     @Default(EditorToolMode.moveGuide) EditorToolMode mode,
     @Default(false) bool ghostMode,
     @Default(<DrawingStroke>[]) List<DrawingStroke> strokes,

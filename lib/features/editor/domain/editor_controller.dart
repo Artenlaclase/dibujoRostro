@@ -22,6 +22,18 @@ class EditorController extends _$EditorController {
     state = state.copyWith(ghostMode: !state.ghostMode);
   }
 
+  void setGuideOpacity(double opacity) {
+    state = state.copyWith(guideOpacity: opacity.clamp(0.0, 1.0));
+  }
+
+  void setGuideStrokeWidth(double strokeWidth) {
+    state = state.copyWith(guideStrokeWidth: strokeWidth.clamp(1.0, 5.0));
+  }
+
+  void applyAutoFit(LoomisGuide newGuide) {
+    state = state.copyWith(guide: newGuide);
+  }
+
   void updateGuide(LoomisGuide Function(LoomisGuide current) updater) {
     state = state.copyWith(guide: updater(state.guide));
   }
@@ -37,7 +49,11 @@ class EditorController extends _$EditorController {
   }
 
   void resetGuide() {
-    state = state.copyWith(guide: const LoomisGuide());
+    state = state.copyWith(
+      guide: const LoomisGuide(),
+      guideOpacity: 1.0,
+      guideStrokeWidth: 1.5,
+    );
   }
 
   /// Handles a normalized [StylusEvent] for drawing mode, preserving pressure,
