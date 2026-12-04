@@ -68,13 +68,16 @@ void main() {
         canvasSize: canvasSize,
       );
 
+      // Canvas scale = 0.5 -> eyes at (120,160) & (180,160) -> interocular = 60px
+      // radiusPx = 60 * 1.6 = 96px -> normalized radius = 96 / 300 = 0.32
       expect(guide.centerX, closeTo(0.5, 1e-3));
       expect(guide.centerY, closeTo(0.4, 1e-3));
-      expect(guide.radius, inInclusiveRange(0.20, 0.30));
+      expect(guide.radius, closeTo(0.32, 1e-3));
       expect(guide.tiltDeg, closeTo(0.0, 1e-6));
-      expect(guide.noseLineFactor, inInclusiveRange(0.55, 0.80));
-      expect(guide.chinLineFactor, inInclusiveRange(1.20, 1.55));
-      expect(guide.jawWidthFactor, inInclusiveRange(0.65, 0.90));
+      expect(guide.eyeLineFactor, closeTo(0.0, 1e-3));
+      expect(guide.noseLineFactor, inInclusiveRange(0.40, 0.65));
+      expect(guide.chinLineFactor, inInclusiveRange(0.95, 1.30));
+      expect(guide.jawWidthFactor, inInclusiveRange(0.50, 0.90));
     });
 
     test('propagates tilted head rollAngle (~15 deg) into tiltDeg', () {
@@ -125,7 +128,7 @@ void main() {
       expect(guide.centerY, inInclusiveRange(0.05, 0.95));
       expect(guide.radius, inInclusiveRange(0.10, 0.45));
       expect(guide.tiltDeg, closeTo(45.0, 1e-6));
-      expect(guide.eyeLineFactor, inInclusiveRange(0.05, 0.45));
+      expect(guide.eyeLineFactor, inInclusiveRange(0.0, 0.45));
       expect(guide.noseLineFactor, inInclusiveRange(0.35, 0.95));
       expect(guide.chinLineFactor, inInclusiveRange(0.95, 1.80));
       expect(guide.jawWidthFactor, inInclusiveRange(0.45, 1.05));

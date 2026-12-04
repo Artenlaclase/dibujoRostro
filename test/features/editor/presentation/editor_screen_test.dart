@@ -398,23 +398,76 @@ void main() {
     },
   );
 
-  testWidgets('loads 3/4 LoomisGuide preset for threeQuarter faces', (
-    tester,
-  ) async {
-    const threeQuarterFace = FaceReference(
-      id: 'three-quarter-face',
-      category: FaceCategory.man,
-      angle: FaceAngle.threeQuarter,
-      label: 'Retrato 3/4',
-    );
-    final container = await pumpEditor(tester, face: threeQuarterFace);
+  testWidgets(
+    'loads 3/4 LoomisGuide preset and disables Auto-Fit for threeQuarter faces',
+    (tester) async {
+      const threeQuarterFace = FaceReference(
+        id: 'three-quarter-face',
+        category: FaceCategory.man,
+        angle: FaceAngle.threeQuarter,
+        label: 'Retrato 3/4',
+      );
+      final detector = _FakeSupportedDetector();
+      final container = await pumpEditor(
+        tester,
+        face: threeQuarterFace,
+        detector: detector,
+        resolver: _FakeFaceImageResolver(),
+      );
 
-    final guide = container
-        .read(editorControllerProvider('three-quarter-face'))
-        .guide;
-    expect(guide.viewType, LoomisViewType.threeQuarter);
-    expect(find.text('Guía Loomis · 3/4'), findsOneWidget);
-  });
+      final guide = container
+          .read(editorControllerProvider('three-quarter-face'))
+          .guide;
+      expect(guide.viewType, LoomisViewType.threeQuarter);
+      expect(find.text('Guía Loomis · 3/4'), findsOneWidget);
+      expect(detector.detectCalls, 0);
+      expect(
+        find.text(
+          'Detección automática no disponible para este ángulo. '
+          'Ajustá la guía manualmente.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'expands Ajuste Fino panel and updates LoomisGuide sliders in real time',
+    (tester) async {
+      final container = await pumpEditor(tester);
+
+      // Collapsed by default -> geometric sliders hidden
+      expect(find.byKey(const Key('slider-radius')), findsNothing);
+
+      // Expand "Ajuste Fino"
+      final fineTuneTile = find.byKey(const Key('fine-tune-expansion'));
+      await tester.ensureVisible(fineTuneTile);
+      await tester.tap(fineTuneTile);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('slider-radius')), findsOneWidget);
+      expect(find.byKey(const Key('slider-tilt')), findsOneWidget);
+      expect(find.byKey(const Key('slider-eye-line')), findsOneWidget);
+      expect(find.byKey(const Key('slider-nose-line')), findsOneWidget);
+      expect(find.byKey(const Key('slider-chin-line')), findsOneWidget);
+
+      final initialRadius = container
+          .read(editorControllerProvider('test-face'))
+          .guide
+          .radius;
+
+      final radiusSlider = find.byKey(const Key('slider-radius'));
+      await tester.ensureVisible(radiusSlider);
+      await tester.drag(radiusSlider, const Offset(80, 0));
+      await tester.pump();
+
+      final updatedRadius = container
+          .read(editorControllerProvider('test-face'))
+          .guide
+          .radius;
+      expect(updatedRadius, isNot(equals(initialRadius)));
+    },
+  );
 
   testWidgets(
     'supports 2-finger pinch zoom in Draw mode without stray strokes and resets via button',

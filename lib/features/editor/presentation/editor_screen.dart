@@ -166,12 +166,15 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     _stylusSubscription = source.events.listen(_handleStylusEvent);
   }
 
+  bool _isAngleAutoFitSupported(LoomisViewType viewType) =>
+      viewType == LoomisViewType.frontal;
+
   void _scheduleInitialAutoFit(FaceReference face, LoomisViewType viewType) {
     if (_initialAutoFitTriggered) {
       return;
     }
     final detector = ref.read(faceLandmarkDetectorProvider);
-    if (!detector.isSupported || viewType == LoomisViewType.profile) {
+    if (!detector.isSupported || !_isAngleAutoFitSupported(viewType)) {
       _initialAutoFitTriggered = true;
       return;
     }
@@ -192,12 +195,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         .guide
         .viewType;
     final detector = ref.read(faceLandmarkDetectorProvider);
-    if (!detector.isSupported || currentViewType == LoomisViewType.profile) {
+    if (!detector.isSupported || !_isAngleAutoFitSupported(currentViewType)) {
       if (!silent && mounted) {
         final message = !detector.isSupported
             ? 'Detección automática no disponible en esta plataforma. '
                   'Ajustá la guía manualmente.'
-            : 'Auto-ajuste no disponible para vista de perfil. '
+            : 'Detección automática no disponible para este ángulo. '
                   'Ajustá la guía manualmente.';
         ScaffoldMessenger.of(
           context,
@@ -706,27 +709,29 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             )
           else
             LoomisSlidersPanel(
-              viewType: state.guide.viewType,
+              guide: state.guide,
               guideOpacity: state.guideOpacity,
               guideStrokeWidth: state.guideStrokeWidth,
               isAutoFitSupported:
                   isAutoFitSupported &&
-                  state.guide.viewType != LoomisViewType.profile,
+                  _isAngleAutoFitSupported(state.guide.viewType),
               autoFitDisabledReason: !isAutoFitSupported
                   ? 'Detección automática no disponible en esta plataforma. '
                         'Ajustá la guía manualmente.'
-                  : state.guide.viewType == LoomisViewType.profile
-                  ? 'Auto-ajuste no disponible para vista de perfil. '
+                  : !_isAngleAutoFitSupported(state.guide.viewType)
+                  ? 'Detección automática no disponible para este ángulo. '
                         'Ajustá la guía manualmente.'
                   : null,
               isAutoFitting: _isAutoFitting,
               onAutoFit: () => unawaited(_runAutoFit(face, silent: false)),
+              onGuideChanged: (updated) =>
+                  controller.updateGuide((_) => updated),
               onOpacityChanged: controller.setGuideOpacity,
               onStrokeWidthChanged: controller.setGuideStrokeWidth,
               onReset: () {
                 controller.resetGuide();
                 if (isAutoFitSupported &&
-                    state.guide.viewType != LoomisViewType.profile) {
+                    _isAngleAutoFitSupported(state.guide.viewType)) {
                   unawaited(_runAutoFit(face, silent: true));
                 }
               },

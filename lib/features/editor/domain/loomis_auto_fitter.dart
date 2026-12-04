@@ -4,6 +4,10 @@ import 'dart:ui' show Offset, Size;
 import 'detected_face_landmarks.dart';
 import 'loomis_guide.dart';
 
+/// Empirical Loomis ratio converting interocular distance (left eye to right
+/// eye) into the cranial sphere radius.
+const double kInterocularToRadiusFactor = 1.6;
+
 /// Maps detected facial landmarks (in original image pixels) to a normalized
 /// [LoomisGuide] aligned with a canvas displaying the photo using
 /// `BoxFit.cover`.
@@ -62,18 +66,12 @@ class LoomisAutoFitter {
     final rightEye = toCanvas(landmarks.rightEye);
     final noseBase = toCanvas(landmarks.noseBase);
     final chin = toCanvas(landmarks.chin);
-    final leftEar = landmarks.leftEar != null
-        ? toCanvas(landmarks.leftEar!)
-        : null;
-    final rightEar = landmarks.rightEar != null
-        ? toCanvas(landmarks.rightEar!)
-        : null;
 
     final boxTopLeft = toCanvas(landmarks.boundingBox.topLeft);
     final boxBottomRight = toCanvas(landmarks.boundingBox.bottomRight);
     final boxWidthCanvas = (boxBottomRight.dx - boxTopLeft.dx).abs();
 
-    // 1. Center anchored at the midpoint between the eyes in canvas coords.
+    // 1. Center anchored at the exact midpoint between left and right eyes.
     final eyeMid = Offset(
       (leftEye.dx + rightEye.dx) / 2.0,
       (leftEye.dy + rightEye.dy) / 2.0,
@@ -81,15 +79,12 @@ class LoomisAutoFitter {
     final centerX = (eyeMid.dx / canvasSize.width).clamp(0.05, 0.95);
     final centerY = (eyeMid.dy / canvasSize.height).clamp(0.05, 0.95);
 
-    // 2. Cranial sphere radius: prefer ear-to-ear span, else inter-ocular span.
+    // 2. Cranial sphere radius from interocular distance * 1.6.
     final minDim = math.min(canvasSize.width, canvasSize.height);
-    final double rawRadiusPx;
-    if (leftEar != null && rightEar != null) {
-      rawRadiusPx = (rightEar - leftEar).distance * 0.52;
-    } else {
-      final eyeDist = (rightEye - leftEye).distance;
-      rawRadiusPx = eyeDist > 1.0 ? eyeDist * 1.15 : boxWidthCanvas * 0.5;
-    }
+    final interocularDistance = (rightEye - leftEye).distance;
+    final rawRadiusPx = interocularDistance > 1.0
+        ? interocularDistance * kInterocularToRadiusFactor
+        : boxWidthCanvas * 0.5;
 
     final normalizedRadius = (rawRadiusPx / minDim).clamp(0.10, 0.45);
     final radiusPx = normalizedRadius * minDim;
@@ -105,7 +100,7 @@ class LoomisAutoFitter {
       return -dx * math.sin(tiltRad) + dy * math.cos(tiltRad);
     }
 
-    final eyeLineFactor = (localY(eyeMid) / radiusPx).clamp(0.05, 0.45);
+    final eyeLineFactor = (localY(eyeMid) / radiusPx).clamp(0.0, 0.45);
     final noseLineFactor = (localY(noseBase) / radiusPx).clamp(0.35, 0.95);
     final chinLineFactor = (localY(chin) / radiusPx).clamp(0.95, 1.80);
 
