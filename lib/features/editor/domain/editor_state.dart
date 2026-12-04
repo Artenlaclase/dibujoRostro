@@ -26,8 +26,8 @@ abstract class EditorState with _$EditorState {
     @Default(false) bool ghostMode,
     @Default(<DrawingStroke>[]) List<DrawingStroke> strokes,
     DrawingStroke? activeStroke,
-    @Default(0xFFF5EFEA) int strokeColorValue,
-    @Default(3.5) double strokeWidth,
+    @Default(0xFFFFFFFF) int strokeColorValue,
+    @Default(3.0) double strokeWidth,
   }) = _EditorState;
 
   const EditorState._();

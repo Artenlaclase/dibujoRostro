@@ -1,5 +1,9 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'dart:async';
 
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/storage/storage_providers.dart';
 import 'drawing_stroke.dart';
 import 'editor_state.dart';
 import 'loomis_guide.dart';
@@ -7,12 +11,31 @@ import 'stylus_input_source.dart';
 
 part 'editor_controller.g.dart';
 
+const String _kStrokeColorPrefKey = 'editor_stroke_color';
+const String _kStrokeWidthPrefKey = 'editor_stroke_width';
+
 /// Manages the Loomis guide parameters, interaction mode, and stroke history
 /// for a given [faceId].
 @riverpod
 class EditorController extends _$EditorController {
   @override
-  EditorState build(String faceId) => const EditorState();
+  EditorState build(String faceId) {
+    final prefs = _tryReadPrefs();
+    final savedColor = prefs?.getInt(_kStrokeColorPrefKey);
+    final savedWidth = prefs?.getDouble(_kStrokeWidthPrefKey);
+    return EditorState(
+      strokeColorValue: savedColor ?? 0xFFFFFFFF,
+      strokeWidth: (savedWidth ?? 3.0).clamp(1.0, 24.0),
+    );
+  }
+
+  SharedPreferences? _tryReadPrefs() {
+    try {
+      return ref.read(sharedPreferencesProvider);
+    } on Object {
+      return null;
+    }
+  }
 
   void setMode(EditorToolMode mode) {
     state = state.copyWith(mode: mode);
@@ -120,9 +143,18 @@ class EditorController extends _$EditorController {
 
   void setStrokeColor(int colorValue) {
     state = state.copyWith(strokeColorValue: colorValue);
+    final prefs = _tryReadPrefs();
+    if (prefs != null) {
+      unawaited(prefs.setInt(_kStrokeColorPrefKey, colorValue));
+    }
   }
 
   void setStrokeWidth(double width) {
-    state = state.copyWith(strokeWidth: width.clamp(1.0, 24.0));
+    final clamped = width.clamp(1.0, 24.0);
+    state = state.copyWith(strokeWidth: clamped);
+    final prefs = _tryReadPrefs();
+    if (prefs != null) {
+      unawaited(prefs.setDouble(_kStrokeWidthPrefKey, clamped));
+    }
   }
 }

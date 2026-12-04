@@ -19,6 +19,7 @@ import '../domain/editor_state.dart';
 import '../domain/loomis_auto_fitter.dart';
 import '../domain/stylus_input_source.dart';
 import 'drawing_canvas_painter.dart';
+import 'drawing_tools_panel.dart';
 import 'loomis_painter.dart';
 import 'loomis_sliders_panel.dart';
 
@@ -493,21 +494,29 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         ),
         if (isWide || _showControls) ...[
           const Divider(height: 1),
-          LoomisSlidersPanel(
-            guideOpacity: state.guideOpacity,
-            guideStrokeWidth: state.guideStrokeWidth,
-            isAutoFitSupported: isAutoFitSupported,
-            isAutoFitting: _isAutoFitting,
-            onAutoFit: () => unawaited(_runAutoFit(face, silent: false)),
-            onOpacityChanged: controller.setGuideOpacity,
-            onStrokeWidthChanged: controller.setGuideStrokeWidth,
-            onReset: () {
-              controller.resetGuide();
-              if (isAutoFitSupported) {
-                unawaited(_runAutoFit(face, silent: true));
-              }
-            },
-          ),
+          if (state.mode == EditorToolMode.draw)
+            DrawingToolsPanel(
+              selectedColorValue: state.strokeColorValue,
+              selectedStrokeWidth: state.strokeWidth,
+              onColorSelected: controller.setStrokeColor,
+              onStrokeWidthSelected: controller.setStrokeWidth,
+            )
+          else
+            LoomisSlidersPanel(
+              guideOpacity: state.guideOpacity,
+              guideStrokeWidth: state.guideStrokeWidth,
+              isAutoFitSupported: isAutoFitSupported,
+              isAutoFitting: _isAutoFitting,
+              onAutoFit: () => unawaited(_runAutoFit(face, silent: false)),
+              onOpacityChanged: controller.setGuideOpacity,
+              onStrokeWidthChanged: controller.setGuideStrokeWidth,
+              onReset: () {
+                controller.resetGuide();
+                if (isAutoFitSupported) {
+                  unawaited(_runAutoFit(face, silent: true));
+                }
+              },
+            ),
         ],
       ],
     );
