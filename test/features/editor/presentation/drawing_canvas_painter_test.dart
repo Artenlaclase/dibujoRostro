@@ -64,4 +64,41 @@ void main() {
       expect(identical(cache.sync(strokes), picture), isTrue);
     });
   });
+
+  group('ActiveStrokeNotifier', () {
+    test('coalesces sub-threshold pointer jitter (< 1.5 px) and commits cleanly', () {
+      final notifier = ActiveStrokeNotifier();
+      addTearDown(notifier.dispose);
+
+      var notifications = 0;
+      notifier.addListener(() => notifications++);
+
+      notifier.start(
+        point: const StrokePoint(x: 10, y: 10, pressure: 0.5),
+        colorValue: 0xFF8C3A2B,
+        baseWidth: 3.0,
+      );
+      expect(notifications, 1);
+
+      // Move 0.5 px (< 1.5 px threshold) -> coalesced, no notification
+      expect(
+        notifier.append(const StrokePoint(x: 10.4, y: 10.3, pressure: 0.5)),
+        isFalse,
+      );
+      expect(notifications, 1);
+
+      // Move 5 px (>= 1.5 px) -> accepted, triggers repaint notification
+      expect(
+        notifier.append(const StrokePoint(x: 15, y: 10, pressure: 0.8)),
+        isTrue,
+      );
+      expect(notifications, 2);
+
+      final committed = notifier.takeCommitted();
+      expect(committed, isNotNull);
+      expect(committed!.points.length, 2);
+      expect(committed.colorValue, 0xFF8C3A2B);
+      expect(notifier.isActive, isFalse);
+    });
+  });
 }
