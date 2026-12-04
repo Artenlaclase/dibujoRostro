@@ -35,6 +35,12 @@ class CatalogScreen extends ConsumerWidget {
               icon: const Icon(Icons.filter_alt_off_outlined),
               label: const Text('Limpiar'),
             ),
+          IconButton(
+            key: const Key('open-gallery-button'),
+            tooltip: 'Galería de prácticas',
+            onPressed: () => context.push(Routes.gallery),
+            icon: const Icon(Icons.photo_library_outlined),
+          ),
         ],
       ),
       floatingActionButton: floatingActionButton,

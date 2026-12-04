@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/face_image.dart';
 import '../../catalog/domain/catalog_providers.dart';
 import '../../catalog/domain/face_reference.dart';
+import '../../gallery/domain/gallery_providers.dart';
+import '../../gallery/domain/practice_repository.dart';
 import '../data/face_image_resolver.dart';
 import '../data/face_landmark_detector.dart';
 import '../data/png_exporter.dart';
@@ -320,11 +322,27 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         bytes: bytes,
         filename: filename,
       );
+
+      var galleryNote = '';
+      try {
+        await ref
+            .read(practiceListProvider.notifier)
+            .savePractice(
+              pngBytes: bytes,
+              faceLabel: face?.label ?? widget.faceId,
+            );
+        galleryNote = ' · Guardado en Galería';
+      } on PracticeStorageLimitException catch (e) {
+        galleryNote = ' (${e.message})';
+      } on Object {
+        // Gallery persistence is non-fatal when unconfigured (e.g. isolated tests).
+      }
+
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PNG exportado: $destination')),
+        SnackBar(content: Text('PNG exportado: $destination$galleryNote')),
       );
     } on Object {
       if (!mounted) {

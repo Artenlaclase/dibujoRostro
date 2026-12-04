@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/catalog/presentation/catalog_screen.dart';
 import '../../features/editor/presentation/editor_screen.dart';
+import '../../features/gallery/presentation/gallery_screen.dart';
 import '../../features/upload/presentation/upload_face_fab.dart';
 import 'routes.dart';
 
@@ -28,6 +29,11 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => EditorScreen(
           faceId: state.pathParameters[Routes.faceIdParam]!,
         ),
+      ),
+      GoRoute(
+        path: Routes.gallery,
+        name: Routes.galleryName,
+        builder: (context, state) => const GalleryScreen(),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(
